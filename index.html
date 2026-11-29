@@ -165,8 +165,8 @@
           <input type="password" id="loginPassword" required placeholder="Masukkan password" />
         </div>
         <div class="form-group">
-          <label for="authFirebaseUrl">Firebase Realtime Database URL (Opsional untuk Sync HP ↔ PC)</label>
-          <input type="url" id="authFirebaseUrl" placeholder="https://project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+          <label for="authFirebaseUrl">Firebase Realtime Database URL (Otomatis Terhubung Sync HP ↔ PC)</label>
+          <input type="url" id="authFirebaseUrl" placeholder="https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app" />
         </div>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
@@ -539,7 +539,7 @@
       </div>
       <div class="form-group">
         <label for="firebaseUrlInput">Firebase Realtime Database URL</label>
-        <input type="url" id="firebaseUrlInput" placeholder="https://project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+        <input type="url" id="firebaseUrlInput" placeholder="https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app" />
       </div>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
@@ -556,6 +556,7 @@
 <script>
 (function () {
   const DB_KEY = "bukukas_ojol_full_v1";
+  const DEFAULT_FIREBASE_URL = "https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app";
   const CATEGORIES = ["Bensin", "Makan/Minum", "Service", "Lainnya"];
   const SERVICES_BY_APP = {
     Gojek: ["GoRide", "GoCar", "GoFood", "Go Instant"],
@@ -630,7 +631,7 @@
     return {
       activeUser: null,
       lightMode: false,
-      firebaseUrl: "",
+      firebaseUrl: DEFAULT_FIREBASE_URL,
       accounts: {
         demo
       }
@@ -649,7 +650,7 @@
       return {
         activeUser: parsed.activeUser || null,
         lightMode: Boolean(parsed.lightMode),
-        firebaseUrl: parsed.firebaseUrl || "",
+        firebaseUrl: parsed.firebaseUrl || DEFAULT_FIREBASE_URL,
         accounts: parsed.accounts && typeof parsed.accounts === "object" ? parsed.accounts : defaultAppData().accounts
       };
     } catch (_) {
@@ -885,7 +886,6 @@
     document.getElementById("kpiNet").textContent = formatRp(netIncome);
     document.getElementById("kpiExpense").textContent = formatRp(totalExpense);
 
-    // Tupo harian berdasarkan tanggal filterDate
     const refDate = document.getElementById("filterDate").value || todayStr();
     const dailyOrders = (acc.orders || []).filter(o => getDateKey(o.createdAt) === refDate);
     const dailyGross = dailyOrders.reduce((s, o) => s + (Number(o.amount) || 0) + (Number(o.tip) || 0), 0);
@@ -902,7 +902,6 @@
 
     renderDonut(periodOrders);
 
-    // Tabel Ringkasan Pengeluaran
     const summaryRows = CATEGORIES.map(cat => {
       const items = periodExpenses.filter(e => e.category === cat);
       const sum = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
@@ -917,7 +916,6 @@
     document.getElementById("expenseSummaryTable").innerHTML = summaryRows;
     document.getElementById("quickExpenseSummary").innerHTML = summaryRows;
 
-    // Tabel Rincian Pengeluaran
     const expDetailBody = document.getElementById("expenseDetailTable");
     if (periodExpenses.length === 0) {
       expDetailBody.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Belum ada pengeluaran pada periode ini.</td></tr>`;
@@ -934,7 +932,6 @@
       `).join("");
     }
 
-    // Tabel Riwayat Order
     const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
     const filteredOrders = periodOrders.filter(o => {
       if (!q) return true;
@@ -1060,11 +1057,10 @@
     appData = loadAppData();
     document.getElementById("filterDate").value = todayStr();
     document.getElementById("filterMonth").value = currentMonthStr();
-    document.getElementById("authFirebaseUrl").value = appData.firebaseUrl || "";
+    document.getElementById("authFirebaseUrl").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
     syncServicesDropdown();
     initPwa();
 
-    // Auth mode tabs
     document.querySelectorAll(".auth-tab").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".auth-tab").forEach(b => b.classList.remove("active"));
@@ -1075,13 +1071,12 @@
       });
     });
 
-    // Login
     document.getElementById("loginForm").addEventListener("submit", async e => {
       e.preventDefault();
       const username = document.getElementById("loginUsername").value.trim().toLowerCase();
       const password = document.getElementById("loginPassword").value;
-      const fbUrl = document.getElementById("authFirebaseUrl").value.trim();
-      if (fbUrl) appData.firebaseUrl = fbUrl;
+      const fbUrl = document.getElementById("authFirebaseUrl").value.trim() || DEFAULT_FIREBASE_URL;
+      appData.firebaseUrl = fbUrl;
 
       let acc = appData.accounts[username];
       if (!acc && appData.firebaseUrl) {
@@ -1111,7 +1106,6 @@
       render();
     });
 
-    // Register
     document.getElementById("registerForm").addEventListener("submit", e => {
       e.preventDefault();
       const name = document.getElementById("regName").value.trim();
@@ -1144,7 +1138,6 @@
       render();
     });
 
-    // Navigation & Periods
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         activeView = btn.dataset.view;
@@ -1164,7 +1157,6 @@
     document.getElementById("searchInput").addEventListener("input", render);
     document.getElementById("orderApp").addEventListener("change", syncServicesDropdown);
 
-    // Quick add chips
     document.querySelectorAll(".chip[data-add]").forEach(chip => {
       chip.addEventListener("click", () => {
         const el = document.getElementById("orderAmount");
@@ -1172,7 +1164,6 @@
       });
     });
 
-    // Save Order
     document.getElementById("orderForm").addEventListener("submit", e => {
       e.preventDefault();
       const acc = getCurrentAccount();
@@ -1203,7 +1194,6 @@
       syncServicesDropdown();
     });
 
-    // Save Expense
     document.getElementById("expenseForm").addEventListener("submit", e => {
       e.preventDefault();
       const acc = getCurrentAccount();
@@ -1229,7 +1219,6 @@
       e.target.reset();
     });
 
-    // Delete Order / Expense
     document.getElementById("orderTable").addEventListener("click", e => {
       const id = e.target.getAttribute("data-del-ord");
       const acc = getCurrentAccount();
@@ -1248,7 +1237,6 @@
       render();
     });
 
-    // Modal Saldo & Tupo
     document.getElementById("btnOpenSaldoModal").addEventListener("click", () => {
       const acc = getCurrentAccount();
       if (!acc) return;
@@ -1286,12 +1274,11 @@
       document.getElementById("saldoModal").classList.add("hidden");
     });
 
-    // Modal Profil & Sync
     document.getElementById("btnOpenProfile").addEventListener("click", () => {
       const acc = getCurrentAccount();
       if (!acc) return;
       document.getElementById("profileNameInput").value = acc.name;
-      document.getElementById("firebaseUrlInput").value = appData.firebaseUrl || "";
+      document.getElementById("firebaseUrlInput").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
       document.getElementById("lastSyncLabel").textContent = "Update terakhir: " + (acc.updatedAt || "-");
       document.getElementById("profileModal").classList.remove("hidden");
     });
@@ -1300,7 +1287,7 @@
       const acc = getCurrentAccount();
       if (!acc) return;
       acc.name = document.getElementById("profileNameInput").value.trim() || acc.username;
-      appData.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim();
+      appData.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim() || DEFAULT_FIREBASE_URL;
       saveAppData(false);
       if (appData.firebaseUrl) {
         const remote = await pullAccountFromCloud(acc.username);
@@ -1315,10 +1302,8 @@
     document.getElementById("btnSyncNow").addEventListener("click", async () => {
       const acc = getCurrentAccount();
       if (!acc) return;
-      if (!appData.firebaseUrl) {
-        setStatus("Isi Firebase Realtime Database URL di menu Profil & Sync.", true);
-        return;
-      }
+      const url = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
+      appData.firebaseUrl = url;
       const remote = await pullAccountFromCloud(acc.username);
       if (remote) appData.accounts[acc.username] = mergeAccountData(acc, remote);
       await pushAccountToCloud(appData.accounts[acc.username]);
@@ -1357,7 +1342,6 @@
       reader.readAsText(file);
     });
 
-    // Close modals
     document.querySelectorAll("[data-close-modal]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-close-modal");
