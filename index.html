@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BukuKas Ojol" />
+  <title>BukuKas Ojol — Pembukuan, Akun, Cloud Sync &amp; PWA</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #38bdf8;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px 16px 88px; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--surface); border: 1px solid var(--border);
+      padding: 16px 20px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 800; }
+    .brand p { font-size: 0.82rem; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, input, select, textarea {
+      font-size: 0.9rem; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button:hover { filter: brightness(1.08); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #052e16; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-outline { background: transparent; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 14px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-value { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
+    .text-green { color: var(--primary); }
+    .text-red { color: var(--danger); }
+    .text-blue { color: var(--info); }
+    .text-amber { color: var(--warning); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .nav-btn.active, .period-btn.active, .auth-tab.active { background: var(--primary); border-color: var(--primary); color: #052e16; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip { padding: 5px 10px; font-size: 0.8rem; border-radius: 999px; background: var(--surface-2); }
+
+    .progress-track { width: 100%; height: 12px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: var(--surface-2); }
+    .hidden { display: none !important; }
+
+    .status-bar {
+      font-size: 0.8rem; color: var(--muted); background: var(--surface-2);
+      border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 12px; z-index: 30;
+    }
+    @media (min-width: 768px) {
+      body { padding-bottom: 24px; }
+      .bottom-nav { display: none; }
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-box {
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+
+    .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .legend-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <h1>BukuKas Ojol</h1>
+      <p>Gojek • Grab • ShopeeFood • Maxim • Saldo Online &amp; Tunai • Cloud Sync &amp; PWA</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-primary btn-sm hidden" id="btnInstallApp">Install App</button>
+      <button type="button" class="btn-outline btn-sm" id="btnIosGuide">Panduan iOS</button>
+      <button type="button" class="btn-outline btn-sm" id="btnToggleTheme">Mode Terang</button>
+      <button type="button" class="btn-outline btn-sm hidden" id="btnOpenProfile">Profil &amp; Sync</button>
+      <button type="button" class="btn-danger btn-sm hidden" id="btnLogout">Keluar</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="statusText">Siap digunakan.</span>
+    <span id="cloudStatusText">Cloud: Belum dikonfigurasi</span>
+  </div>
+
+  <!-- Layar Login / Buat Akun -->
+  <section id="authSection" class="card" style="max-width:540px; margin: 24px auto;">
+    <div class="card-title">
+      <span>Akun Driver BukuKas Ojol</span>
+      <span class="badge">Multi-Perangkat</span>
+    </div>
+    <div class="tabs" style="margin-bottom:12px;">
+      <button type="button" class="btn-sm auth-tab active" data-auth-mode="login">Masuk (Login)</button>
+      <button type="button" class="btn-sm auth-tab" data-auth-mode="register">Buat Akun Baru</button>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-grid" style="grid-template-columns:1fr;">
+        <div class="form-group">
+          <label for="loginUsername">Username / Email</label>
+          <input type="text" id="loginUsername" required placeholder="Contoh: driver_balok" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Masukkan password" />
+        </div>
+        <div class="form-group">
+          <label for="authFirebaseUrl">Firebase Realtime Database URL (Opsional untuk Sync HP ↔ PC)</label>
+          <input type="url" id="authFirebaseUrl" placeholder="https://project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+        <button type="submit" class="btn-primary" style="flex:1;">Masuk &amp; Sinkronkan</button>
+        <button type="button" class="btn-outline" id="btnDemoLogin">Akun Demo</button>
+      </div>
+    </form>
+
+    <form id="registerForm" class="hidden">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="regName">Nama Driver</label>
+          <input type="text" id="regName" required placeholder="Nama lengkap / panggilan" />
+        </div>
+        <div class="form-group">
+          <label for="regUsername">Username / Email</label>
+          <input type="text" id="regUsername" required placeholder="Unik untuk login" />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password (min. 4 karakter)</label>
+          <input type="password" id="regPassword" minlength="4" required placeholder="Buat password" />
+        </div>
+        <div class="form-group">
+          <label for="regTarget">Target Tupo Harian (Rp)</label>
+          <input type="number" id="regTarget" min="0" step="5000" value="150000" />
+        </div>
+        <div class="form-group">
+          <label for="regOnline">Saldo Awal Online (Rp)</label>
+          <input type="number" id="regOnline" min="0" step="1000" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="regOffline">Saldo Awal Tunai / Offline (Rp)</label>
+          <input type="number" id="regOffline" min="0" step="1000" value="0" />
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button type="submit" class="btn-primary" style="width:100%;">Daftar &amp; Masuk</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Aplikasi Utama Setelah Login -->
+  <main id="appSection" class="hidden">
+    <!-- Navigasi Utama Desktop -->
+    <div class="tabs">
+      <button type="button" class="nav-btn active" data-view="dashboard">Dashboard</button>
+      <button type="button" class="nav-btn" data-view="input">Catat Transaksi</button>
+      <button type="button" class="nav-btn" data-view="history">Riwayat &amp; Laporan</button>
+    </div>
+
+    <!-- Filter Periode Global -->
+    <div class="card">
+      <div class="card-title">
+        <span>Periode Rekap: <span id="activeAccountLabel" class="badge">-</span></span>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="btn-sm period-btn active" data-period="daily">Harian</button>
+          <button type="button" class="btn-sm period-btn" data-period="weekly">Mingguan</button>
+          <button type="button" class="btn-sm period-btn" data-period="monthly">Bulanan</button>
+          <button type="button" class="btn-sm period-btn" data-period="all">Semua</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="filterDate">Tanggal Acuan (Harian / 7 Hari)</label>
+          <input type="date" id="filterDate" />
+        </div>
+        <div class="form-group">
+          <label for="filterMonth">Bulan Acuan (Bulanan)</label>
+          <input type="month" id="filterMonth" />
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-outline" id="btnSyncNow" style="flex:1;">Sync Cloud</button>
+            <button type="button" class="btn-outline" id="btnOpenSaldoModal" style="flex:1;">Kelola Saldo &amp; Tupo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <div id="view-dashboard">
+      <div class="grid-4">
+        <div class="card" style="margin-bottom:0">
+          <div class="stat-label">Saldo Online (Dompet App)</div>
+          <div class="stat-value text-blue" id="kpiOnline">Rp 0</div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="stat-label">Saldo Offline / Tunai</div>
+          <div class="stat-value text-amber" id="kpiOffline">Rp 0</div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="stat-label">Pendapatan Bersih (Periode)</div>
+          <div class="stat-value text-green" id="kpiNet">Rp 0</div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="stat-label">Total Pengeluaran (Periode)</div>
+          <div class="stat-value text-red" id="kpiExpense">Rp 0</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-title">
+            <span>Progres Target Tupo Harian</span>
+            <span class="badge" id="tupoPctLabel">0%</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+            <span id="tupoCurrentText">Rp 0</span>
+            <span id="tupoTargetText">Target: Rp 150.000</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="tupoBar" style="width:0%"></div>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted);" id="tupoHintText">Catat order untuk mencapai target harian.</p>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <div class="card-title">Porsi Pendapatan Per Aplikasi</div>
+          <div class="donut-wrap">
+            <svg width="110" height="110" viewBox="0 0 110 110" id="platformDonut">
+              <circle cx="55" cy="55" r="40" fill="none" stroke="#334155" stroke-width="18" />
+            </svg>
+            <div class="legend-list" id="platformLegend"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: CATAT TRANSAKSI -->
+    <div id="view-input" class="hidden">
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-title">Catat Order Ojol</div>
+          <form id="orderForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="orderApp">Aplikasi</label>
+                <select id="orderApp">
+                  <option value="Gojek">Gojek</option>
+                  <option value="Grab">Grab</option>
+                  <option value="ShopeeFood">ShopeeFood</option>
+                  <option value="Maxim">Maxim</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="orderService">Layanan</label>
+                <select id="orderService">
+                  <option value="GoRide">GoRide</option>
+                  <option value="GoCar">GoCar</option>
+                  <option value="GoFood">GoFood</option>
+                  <option value="Go Instant">Go Instant</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="orderPayment">Pembayaran</label>
+                <select id="orderPayment">
+                  <option value="Tunai">Tunai (-Online, +Offline)</option>
+                  <option value="Non-Tunai">Non-Tunai (+Saldo Online)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="orderAmount">Nominal Argo (Rp)</label>
+                <input type="number" id="orderAmount" min="1" step="500" required placeholder="12000" />
+              </div>
+              <div class="form-group">
+                <label for="orderTip">Tips (Rp)</label>
+                <input type="number" id="orderTip" min="0" step="500" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="orderMerchant">Nama Resto / Toko / Lokasi</label>
+                <input type="text" id="orderMerchant" placeholder="Contoh: Warung Makan Bu Yanti" />
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="orderNumber">Nomor Order</label>
+                <input type="text" id="orderNumber" placeholder="Contoh: GF-10293847" />
+              </div>
+            </div>
+            <div class="quick-chips">
+              <button type="button" class="chip" data-add="8000">+8rb</button>
+              <button type="button" class="chip" data-add="10000">+10rb</button>
+              <button type="button" class="chip" data-add="12000">+12rb</button>
+              <button type="button" class="chip" data-add="15000">+15rb</button>
+              <button type="button" class="chip" data-add="20000">+20rb</button>
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;">Simpan Order</button>
+          </form>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <div class="card-title">Catat Pengeluaran</div>
+          <form id="expenseForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="expenseCategory">Kategori</label>
+                <select id="expenseCategory">
+                  <option value="Bensin">Bensin</option>
+                  <option value="Makan/Minum">Makan/Minum</option>
+                  <option value="Service">Service</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="expenseSource">Sumber Saldo</label>
+                <select id="expenseSource">
+                  <option value="Offline">Saldo Offline / Tunai</option>
+                  <option value="Online">Saldo Online</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="expenseAmount">Nominal (Rp)</label>
+                <input type="number" id="expenseAmount" min="1" step="500" required placeholder="15000" />
+              </div>
+              <div class="form-group">
+                <label for="expenseNote">Keterangan (Dapat Diisi Sendiri)</label>
+                <input type="text" id="expenseNote" required placeholder="Tulis keterangan..." />
+              </div>
+            </div>
+            <div style="margin-top:16px;">
+              <button type="submit" class="btn-primary" style="width:100%;">Simpan Pengeluaran</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: RIWAYAT & LAPORAN -->
+    <div id="view-history" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Tabel Ringkasan &amp; Rincian Pengeluaran</span>
+          <button type="button" class="btn-outline btn-sm" id="btnExportCsv">Export CSV</button>
+        </div>
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kategori</th>
+                <th>Jumlah</th>
+                <th>Total Nominal</th>
+                <th>Porsi</th>
+              </tr>
+            </thead>
+            <tbody id="expenseSummaryTable"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kategori</th>
+                <th>Keterangan</th>
+                <th>Sumber Saldo</th>
+                <th>Nominal</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="expenseDetailTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Riwayat Order</span>
+          <input type="text" id="searchInput" placeholder="Cari resto, no. order, layanan..." style="max-width:260px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Aplikasi &amp; Layanan</th>
+                <th>Nama Resto / Toko</th>
+                <th>Nomor Order</th>
+                <th>Pembayaran</th>
+                <th>Total</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="orderTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Pengeluaran & Order Tetap Dapat Diakses Cepat -->
+    <div class="card">
+      <div class="card-title">
+        <span>Ringkasan Pengeluaran (Bensin, Makan/Minum, Service, Lainnya)</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kategori</th>
+              <th>Jumlah</th>
+              <th>Total Nominal</th>
+              <th>Porsi</th>
+            </tr>
+          </thead>
+          <tbody id="quickExpenseSummary"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Bottom Nav Mobile -->
+<nav class="bottom-nav hidden" id="mobileNav">
+  <button type="button" class="btn-sm nav-btn active" data-view="dashboard">Dashboard</button>
+  <button type="button" class="btn-sm nav-btn" data-view="input">Catat</button>
+  <button type="button" class="btn-sm nav-btn" data-view="history">Riwayat</button>
+</nav>
+
+<!-- Modal Kelola Saldo & Tupo -->
+<div class="modal-backdrop hidden" id="saldoModal">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>Kelola Saldo, Mutasi &amp; Target Tupo</span>
+      <button type="button" class="btn-sm btn-outline" data-close-modal="saldoModal">Tutup</button>
+    </div>
+    <div class="form-grid" style="margin-bottom:14px;">
+      <div class="form-group">
+        <label for="modalInitOnline">Saldo Awal Online (Rp)</label>
+        <input type="number" id="modalInitOnline" min="0" step="1000" />
+      </div>
+      <div class="form-group">
+        <label for="modalInitOffline">Saldo Awal Tunai / Offline (Rp)</label>
+        <input type="number" id="modalInitOffline" min="0" step="1000" />
+      </div>
+      <div class="form-group" style="grid-column:1 / -1;">
+        <label for="modalTargetTupo">Target Tupo Harian (Rp)</label>
+        <input type="number" id="modalTargetTupo" min="0" step="5000" />
+      </div>
+    </div>
+    <button type="button" class="btn-primary" id="btnSaveSaldoTupo" style="width:100%; margin-bottom:16px;">Simpan Pengaturan</button>
+
+    <hr style="border-color:var(--border); margin-bottom:14px;" />
+    <div class="card-title"><span>Mutasi Antar Saldo (Tarik Tunai / Top Up)</span></div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="transferDir">Arah Mutasi</label>
+        <select id="transferDir">
+          <option value="withdraw">Tarik Tunai (Online → Offline)</option>
+          <option value="topup">Top Up Saldo (Offline → Online)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="transferAmount">Nominal Mutasi (Rp)</label>
+        <input type="number" id="transferAmount" min="500" step="500" placeholder="50000" />
+      </div>
+    </div>
+    <button type="button" class="btn-outline" id="btnRunTransfer" style="width:100%; margin-top:10px;">Proses Mutasi Saldo</button>
+  </div>
+</div>
+
+<!-- Modal Profil & Cloud Sync -->
+<div class="modal-backdrop hidden" id="profileModal">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>Profil Akun &amp; Firebase Cloud Sync</span>
+      <button type="button" class="btn-sm btn-outline" data-close-modal="profileModal">Tutup</button>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group">
+        <label for="profileNameInput">Nama Driver</label>
+        <input type="text" id="profileNameInput" />
+      </div>
+      <div class="form-group">
+        <label for="firebaseUrlInput">Firebase Realtime Database URL</label>
+        <input type="url" id="firebaseUrlInput" placeholder="https://project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+      </div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+      <button type="button" class="btn-primary" id="btnSaveProfileSync" style="flex:1;">Simpan &amp; Sync Cloud</button>
+      <button type="button" class="btn-outline" id="btnExportJson">Backup JSON</button>
+      <label class="btn-outline" style="padding:9px 12px; border-radius:8px; border:1px solid var(--border); cursor:pointer; font-size:0.9rem; font-weight:600;">
+        Import JSON <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+      </label>
+    </div>
+    <p style="font-size:0.78rem; color:var(--muted);" id="lastSyncLabel">Belum tersinkronisasi.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DB_KEY = "bukukas_ojol_full_v1";
+  const CATEGORIES = ["Bensin", "Makan/Minum", "Service", "Lainnya"];
+  const SERVICES_BY_APP = {
+    Gojek: ["GoRide", "GoCar", "GoFood", "Go Instant"],
+    Grab: ["Ride", "Car", "Food", "Instant"],
+    ShopeeFood: ["Food", "SPX", "Kirim Instant"],
+    Maxim: ["Ride", "Car", "Barang"]
+  };
+  const APP_COLORS = {
+    Gojek: "#10b981",
+    Grab: "#22c55e",
+    ShopeeFood: "#f97316",
+    Maxim: "#facc15"
+  };
+
+  const memoryStore = {};
+  let deferredInstallPrompt = null;
+
+  function storageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (_) {
+      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    }
+  }
+
+  function storageSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (_) {
+      memoryStore[key] = val;
+    }
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function currentMonthStr() {
+    return todayStr().slice(0, 7);
+  }
+
+  function formatRp(n) {
+    return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function createEmptyAccount(username, password, name, initOnline = 0, initOffline = 0, targetDaily = 150000) {
+    return {
+      username,
+      password,
+      name: name || username,
+      initialOnline: Number(initOnline) || 0,
+      initialOffline: Number(initOffline) || 0,
+      targetDaily: Number(targetDaily) || 150000,
+      orders: [],
+      expenses: [],
+      transfers: [],
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function defaultAppData() {
+    const demo = createEmptyAccount("demo", "1234", "Driver Demo", 100000, 50000, 150000);
+    return {
+      activeUser: null,
+      lightMode: false,
+      firebaseUrl: "",
+      accounts: {
+        demo
+      }
+    };
+  }
+
+  let appData = defaultAppData();
+  let activeView = "dashboard";
+  let activePeriod = "daily";
+
+  function loadAppData() {
+    try {
+      const raw = storageGet(DB_KEY);
+      if (!raw) return defaultAppData();
+      const parsed = JSON.parse(raw);
+      return {
+        activeUser: parsed.activeUser || null,
+        lightMode: Boolean(parsed.lightMode),
+        firebaseUrl: parsed.firebaseUrl || "",
+        accounts: parsed.accounts && typeof parsed.accounts === "object" ? parsed.accounts : defaultAppData().accounts
+      };
+    } catch (_) {
+      return defaultAppData();
+    }
+  }
+
+  function saveAppData(pushCloud = true) {
+    storageSet(DB_KEY, JSON.stringify(appData));
+    const acc = getCurrentAccount();
+    if (acc) {
+      acc.updatedAt = new Date().toISOString();
+      storageSet(DB_KEY, JSON.stringify(appData));
+      if (pushCloud && appData.firebaseUrl) {
+        pushAccountToCloud(acc);
+      }
+    }
+  }
+
+  function getCurrentAccount() {
+    if (!appData.activeUser) return null;
+    return appData.accounts[appData.activeUser] || null;
+  }
+
+  function setStatus(msg, isErr = false) {
+    const el = document.getElementById("statusText");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isErr ? "#f87171" : "";
+  }
+
+  function setCloudStatus(msg) {
+    const el = document.getElementById("cloudStatusText");
+    if (el) el.textContent = msg;
+  }
+
+  function normalizeFirebaseUrl(url) {
+    return String(url || "").trim().replace(/\/+$/, "");
+  }
+
+  async function pushAccountToCloud(acc) {
+    const base = normalizeFirebaseUrl(appData.firebaseUrl);
+    if (!base || !acc) return;
+    try {
+      setCloudStatus("Cloud: Mengunggah...");
+      const safeKey = encodeURIComponent(acc.username.toLowerCase());
+      const res = await fetch(`${base}/bukukas_ojol/accounts/${safeKey}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(acc)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      setCloudStatus("Cloud: Tersinkron (" + new Date().toLocaleTimeString("id-ID", { timeStyle: "short" }) + ")");
+    } catch (err) {
+      setCloudStatus("Cloud: Gagal upload (" + err.message + ")");
+    }
+  }
+
+  async function pullAccountFromCloud(username) {
+    const base = normalizeFirebaseUrl(appData.firebaseUrl);
+    if (!base || !username) return null;
+    try {
+      setCloudStatus("Cloud: Mengambil data...");
+      const safeKey = encodeURIComponent(username.toLowerCase());
+      const res = await fetch(`${base}/bukukas_ojol/accounts/${safeKey}.json`);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const remoteAcc = await res.json();
+      setCloudStatus("Cloud: Terhubung");
+      return remoteAcc;
+    } catch (err) {
+      setCloudStatus("Cloud: Offline / Gagal ambil");
+      return null;
+    }
+  }
+
+  function mergeAccountData(localAcc, remoteAcc) {
+    if (!remoteAcc) return localAcc;
+    const merged = {
+      ...localAcc,
+      name: remoteAcc.name || localAcc.name,
+      password: remoteAcc.password || localAcc.password,
+      initialOnline: Number(remoteAcc.initialOnline ?? localAcc.initialOnline) || 0,
+      initialOffline: Number(remoteAcc.initialOffline ?? localAcc.initialOffline) || 0,
+      targetDaily: Number(remoteAcc.targetDaily ?? localAcc.targetDaily) || 150000,
+      orders: Array.isArray(remoteAcc.orders) ? remoteAcc.orders : (localAcc.orders || []),
+      expenses: Array.isArray(remoteAcc.expenses) ? remoteAcc.expenses : (localAcc.expenses || []),
+      transfers: Array.isArray(remoteAcc.transfers) ? remoteAcc.transfers : (localAcc.transfers || []),
+      updatedAt: remoteAcc.updatedAt || localAcc.updatedAt
+    };
+    return merged;
+  }
+
+  function getDateKey(isoStr) {
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return todayStr();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function inPeriod(isoStr) {
+    const key = getDateKey(isoStr);
+    const refDate = document.getElementById("filterDate").value || todayStr();
+    const refMonth = document.getElementById("filterMonth").value || currentMonthStr();
+
+    if (activePeriod === "daily") return key === refDate;
+    if (activePeriod === "weekly") {
+      const end = new Date(refDate + "T23:59:59");
+      const start = new Date(refDate + "T00:00:00");
+      start.setDate(start.getDate() - 6);
+      const cur = new Date(key + "T12:00:00");
+      return cur >= start && cur <= end;
+    }
+    if (activePeriod === "monthly") return key.slice(0, 7) === refMonth;
+    return true;
+  }
+
+  function computeBalances(acc) {
+    let online = Number(acc.initialOnline) || 0;
+    let offline = Number(acc.initialOffline) || 0;
+
+    for (const o of acc.orders || []) {
+      const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+      if (o.payment === "Tunai") {
+        online -= total;
+        offline += total;
+      } else {
+        online += total;
+      }
+    }
+
+    for (const e of acc.expenses || []) {
+      const amt = Number(e.amount) || 0;
+      if (e.source === "Online") online -= amt;
+      else offline -= amt;
+    }
+
+    for (const t of acc.transfers || []) {
+      const amt = Number(t.amount) || 0;
+      if (t.dir === "withdraw") {
+        online -= amt;
+        offline += amt;
+      } else if (t.dir === "topup") {
+        offline -= amt;
+        online += amt;
+      }
+    }
+
+    return { online, offline };
+  }
+
+  function renderDonut(periodOrders) {
+    const svg = document.getElementById("platformDonut");
+    const legend = document.getElementById("platformLegend");
+    const apps = ["Gojek", "Grab", "ShopeeFood", "Maxim"];
+    const totals = {};
+    let grand = 0;
+
+    for (const a of apps) totals[a] = 0;
+    for (const o of periodOrders) {
+      const app = apps.includes(o.app) ? o.app : "Lainnya";
+      const val = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+      totals[app] = (totals[app] || 0) + val;
+      grand += val;
+    }
+
+    const r = 40;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    let circles = `<circle cx="55" cy="55" r="${r}" fill="none" stroke="#334155" stroke-width="18" />`;
+
+    for (const a of apps) {
+      const val = totals[a] || 0;
+      if (grand > 0 && val > 0) {
+        const len = (val / grand) * c;
+        circles += `<circle cx="55" cy="55" r="${r}" fill="none" stroke="${APP_COLORS[a]}" stroke-width="18" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 55 55)" />`;
+        offset += len;
+      }
+    }
+    svg.innerHTML = circles;
+
+    legend.innerHTML = apps.map(a => {
+      const pct = grand > 0 ? ((totals[a] / grand) * 100).toFixed(1) : "0.0";
+      return `<div><span class="legend-dot" style="background:${APP_COLORS[a]}"></span><strong>${a}</strong>: ${formatRp(totals[a])} (${pct}%)</div>`;
+    }).join("");
+  }
+
+  function render() {
+    document.body.classList.toggle("light", appData.lightMode);
+    document.getElementById("btnToggleTheme").textContent = appData.lightMode ? "Mode Gelap" : "Mode Terang";
+
+    const acc = getCurrentAccount();
+    const authSection = document.getElementById("authSection");
+    const appSection = document.getElementById("appSection");
+    const mobileNav = document.getElementById("mobileNav");
+    const btnProfile = document.getElementById("btnOpenProfile");
+    const btnLogout = document.getElementById("btnLogout");
+
+    if (!acc) {
+      authSection.classList.remove("hidden");
+      appSection.classList.add("hidden");
+      mobileNav.classList.add("hidden");
+      btnProfile.classList.add("hidden");
+      btnLogout.classList.add("hidden");
+      setStatus("Silakan login atau buat akun terlebih dahulu.");
+      return;
+    }
+
+    authSection.classList.add("hidden");
+    appSection.classList.remove("hidden");
+    mobileNav.classList.remove("hidden");
+    btnProfile.classList.remove("hidden");
+    btnLogout.classList.remove("hidden");
+
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === activeView));
+    document.getElementById("view-dashboard").classList.toggle("hidden", activeView !== "dashboard");
+    document.getElementById("view-input").classList.toggle("hidden", activeView !== "input");
+    document.getElementById("view-history").classList.toggle("hidden", activeView !== "history");
+
+    document.querySelectorAll(".period-btn").forEach(b => b.classList.toggle("active", b.dataset.period === activePeriod));
+
+    const periodNames = { daily: "Harian", weekly: "Mingguan", monthly: "Bulanan", all: "Semua" };
+    document.getElementById("activeAccountLabel").textContent = `${acc.name} (@${acc.username}) • ${periodNames[activePeriod]}`;
+
+    const bal = computeBalances(acc);
+    const periodOrders = (acc.orders || []).filter(o => inPeriod(o.createdAt));
+    const periodExpenses = (acc.expenses || []).filter(e => inPeriod(e.createdAt));
+
+    const grossIncome = periodOrders.reduce((s, o) => s + (Number(o.amount) || 0) + (Number(o.tip) || 0), 0);
+    const totalExpense = periodExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const netIncome = grossIncome - totalExpense;
+
+    document.getElementById("kpiOnline").textContent = formatRp(bal.online);
+    document.getElementById("kpiOffline").textContent = formatRp(bal.offline);
+    document.getElementById("kpiNet").textContent = formatRp(netIncome);
+    document.getElementById("kpiExpense").textContent = formatRp(totalExpense);
+
+    // Tupo harian berdasarkan tanggal filterDate
+    const refDate = document.getElementById("filterDate").value || todayStr();
+    const dailyOrders = (acc.orders || []).filter(o => getDateKey(o.createdAt) === refDate);
+    const dailyGross = dailyOrders.reduce((s, o) => s + (Number(o.amount) || 0) + (Number(o.tip) || 0), 0);
+    const target = Number(acc.targetDaily) || 150000;
+    const pct = target > 0 ? Math.min(100, (dailyGross / target) * 100) : 0;
+
+    document.getElementById("tupoPctLabel").textContent = pct.toFixed(1) + "%";
+    document.getElementById("tupoCurrentText").textContent = "Tercapai: " + formatRp(dailyGross);
+    document.getElementById("tupoTargetText").textContent = "Target: " + formatRp(target);
+    document.getElementById("tupoBar").style.width = pct.toFixed(1) + "%";
+    document.getElementById("tupoHintText").textContent = dailyGross >= target
+      ? "Target tupo harian sudah tercapai!"
+      : "Sisa target: " + formatRp(Math.max(0, target - dailyGross));
+
+    renderDonut(periodOrders);
+
+    // Tabel Ringkasan Pengeluaran
+    const summaryRows = CATEGORIES.map(cat => {
+      const items = periodExpenses.filter(e => e.category === cat);
+      const sum = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const share = totalExpense > 0 ? ((sum / totalExpense) * 100).toFixed(1) : "0.0";
+      return `<tr>
+        <td><span class="badge">${cat}</span></td>
+        <td>${items.length}</td>
+        <td>${formatRp(sum)}</td>
+        <td>${share}%</td>
+      </tr>`;
+    }).join("");
+    document.getElementById("expenseSummaryTable").innerHTML = summaryRows;
+    document.getElementById("quickExpenseSummary").innerHTML = summaryRows;
+
+    // Tabel Rincian Pengeluaran
+    const expDetailBody = document.getElementById("expenseDetailTable");
+    if (periodExpenses.length === 0) {
+      expDetailBody.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Belum ada pengeluaran pada periode ini.</td></tr>`;
+    } else {
+      expDetailBody.innerHTML = periodExpenses.slice().reverse().map(e => `
+        <tr>
+          <td>${new Date(e.createdAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</td>
+          <td><span class="badge">${escapeHtml(e.category)}</span></td>
+          <td>${escapeHtml(e.note || "-")}</td>
+          <td>${e.source === "Online" ? "Saldo Online" : "Saldo Offline / Tunai"}</td>
+          <td class="text-red">-${formatRp(e.amount)}</td>
+          <td><button type="button" class="btn-danger" data-del-exp="${e.id}">Hapus</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // Tabel Riwayat Order
+    const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+    const filteredOrders = periodOrders.filter(o => {
+      if (!q) return true;
+      return (
+        (o.app || "").toLowerCase().includes(q) ||
+        (o.service || "").toLowerCase().includes(q) ||
+        (o.merchant || "").toLowerCase().includes(q) ||
+        (o.orderNumber || "").toLowerCase().includes(q) ||
+        (o.payment || "").toLowerCase().includes(q)
+      );
+    });
+
+    const ordBody = document.getElementById("orderTable");
+    if (filteredOrders.length === 0) {
+      ordBody.innerHTML = `<tr><td colspan="7" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
+    } else {
+      ordBody.innerHTML = filteredOrders.slice().reverse().map(o => {
+        const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+        return `<tr>
+          <td>${new Date(o.createdAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</td>
+          <td>${escapeHtml(o.app)} - ${escapeHtml(o.service)}</td>
+          <td>${escapeHtml(o.merchant || "-")}</td>
+          <td>${escapeHtml(o.orderNumber || "-")}</td>
+          <td><span class="badge">${escapeHtml(o.payment)}</span></td>
+          <td class="text-green">+${formatRp(total)}</td>
+          <td><button type="button" class="btn-danger" data-del-ord="${o.id}">Hapus</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    setStatus("Data aktif untuk @" + acc.username + ".");
+  }
+
+  function syncServicesDropdown() {
+    const appSel = document.getElementById("orderApp");
+    const srvSel = document.getElementById("orderService");
+    const list = SERVICES_BY_APP[appSel.value] || ["Layanan"];
+    srvSel.innerHTML = list.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+  }
+
+  function exportCsv() {
+    const acc = getCurrentAccount();
+    if (!acc) return;
+    const rows = [
+      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Pembayaran", "Nominal", "Tips"]
+    ];
+    for (const o of acc.orders || []) {
+      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, o.amount || 0, o.tip || 0]);
+    }
+    for (const e of acc.expenses || []) {
+      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", -(Number(e.amount) || 0), 0]);
+    }
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `bukukas-ojol-${acc.username}-${todayStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function initPwa() {
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0f172a"/><rect x="16" y="16" width="96" height="96" rx="20" fill="#10b981"/><text x="64" y="76" font-size="44" font-weight="800" text-anchor="middle" fill="#052e16">BK</text></svg>`;
+    const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
+
+    const appleIcon = document.createElement("link");
+    appleIcon.rel = "apple-touch-icon";
+    appleIcon.href = iconUrl;
+    document.head.appendChild(appleIcon);
+
+    const manifestObj = {
+      name: "BukuKas Ojol",
+      short_name: "BukuKas Ojol",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#0f172a",
+      icons: [{ src: iconUrl, sizes: "128x128 512x512", type: "image/svg+xml" }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+    const manifestLink = document.createElement("link");
+    manifestLink.rel = "manifest";
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+
+    if ("serviceWorker" in navigator) {
+      const swCode = `
+        const CACHE_NAME = "bukukas-ojol-cache-v1";
+        self.addEventListener("install", e => {
+          e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
+          self.skipWaiting();
+        });
+        self.addEventListener("fetch", e => {
+          if (e.request.method !== "GET") return;
+          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btnInstallApp").classList.remove("hidden");
+    });
+
+    document.getElementById("btnInstallApp").addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("btnInstallApp").classList.add("hidden");
+    });
+
+    document.getElementById("btnIosGuide").addEventListener("click", () => {
+      alert("Di iPhone/iPad (Safari): ketuk ikon Share (kotak panah atas) -> gulir ke bawah -> pilih 'Add to Home Screen'.");
+    });
+  }
+
+  async function init() {
+    appData = loadAppData();
+    document.getElementById("filterDate").value = todayStr();
+    document.getElementById("filterMonth").value = currentMonthStr();
+    document.getElementById("authFirebaseUrl").value = appData.firebaseUrl || "";
+    syncServicesDropdown();
+    initPwa();
+
+    // Auth mode tabs
+    document.querySelectorAll(".auth-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".auth-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.authMode;
+        document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
+        document.getElementById("registerForm").classList.toggle("hidden", mode !== "register");
+      });
+    });
+
+    // Login
+    document.getElementById("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      const fbUrl = document.getElementById("authFirebaseUrl").value.trim();
+      if (fbUrl) appData.firebaseUrl = fbUrl;
+
+      let acc = appData.accounts[username];
+      if (!acc && appData.firebaseUrl) {
+        const remote = await pullAccountFromCloud(username);
+        if (remote) acc = remote;
+      }
+
+      if (!acc || acc.password !== password) {
+        setStatus("Username atau password salah.", true);
+        return;
+      }
+
+      if (appData.firebaseUrl) {
+        const remote = await pullAccountFromCloud(username);
+        if (remote) acc = mergeAccountData(acc, remote);
+      }
+
+      appData.accounts[username] = acc;
+      appData.activeUser = username;
+      saveAppData(true);
+      render();
+    });
+
+    document.getElementById("btnDemoLogin").addEventListener("click", () => {
+      appData.activeUser = "demo";
+      saveAppData(false);
+      render();
+    });
+
+    // Register
+    document.getElementById("registerForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const username = document.getElementById("regUsername").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const target = Number(document.getElementById("regTarget").value) || 150000;
+      const online = Number(document.getElementById("regOnline").value) || 0;
+      const offline = Number(document.getElementById("regOffline").value) || 0;
+
+      if (!username || password.length < 4) {
+        setStatus("Isi username dan password minimal 4 karakter.", true);
+        return;
+      }
+      if (appData.accounts[username]) {
+        setStatus("Username sudah terdaftar, silakan login.", true);
+        return;
+      }
+
+      appData.accounts[username] = createEmptyAccount(username, password, name, online, offline, target);
+      appData.activeUser = username;
+      saveAppData(true);
+      e.target.reset();
+      render();
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      saveAppData(true);
+      appData.activeUser = null;
+      storageSet(DB_KEY, JSON.stringify(appData));
+      render();
+    });
+
+    // Navigation & Periods
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeView = btn.dataset.view;
+        render();
+      });
+    });
+
+    document.querySelectorAll(".period-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activePeriod = btn.dataset.period;
+        render();
+      });
+    });
+
+    document.getElementById("filterDate").addEventListener("change", render);
+    document.getElementById("filterMonth").addEventListener("change", render);
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("orderApp").addEventListener("change", syncServicesDropdown);
+
+    // Quick add chips
+    document.querySelectorAll(".chip[data-add]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const el = document.getElementById("orderAmount");
+        el.value = (Number(el.value) || 0) + (Number(chip.dataset.add) || 0);
+      });
+    });
+
+    // Save Order
+    document.getElementById("orderForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      const amount = Number(document.getElementById("orderAmount").value) || 0;
+      const tip = Number(document.getElementById("orderTip").value) || 0;
+      if (amount <= 0) {
+        setStatus("Nominal order harus lebih dari 0.", true);
+        return;
+      }
+
+      acc.orders.push({
+        id: "ord_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        createdAt: new Date().toISOString(),
+        app: document.getElementById("orderApp").value,
+        service: document.getElementById("orderService").value,
+        payment: document.getElementById("orderPayment").value,
+        amount,
+        tip,
+        merchant: document.getElementById("orderMerchant").value.trim(),
+        orderNumber: document.getElementById("orderNumber").value.trim()
+      });
+
+      saveAppData(true);
+      render();
+      e.target.reset();
+      document.getElementById("orderTip").value = "0";
+      syncServicesDropdown();
+    });
+
+    // Save Expense
+    document.getElementById("expenseForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      const amount = Number(document.getElementById("expenseAmount").value) || 0;
+      const note = document.getElementById("expenseNote").value.trim();
+      if (amount <= 0 || !note) {
+        setStatus("Isi nominal pengeluaran dan keterangan terlebih dahulu.", true);
+        return;
+      }
+
+      acc.expenses.push({
+        id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        createdAt: new Date().toISOString(),
+        category: document.getElementById("expenseCategory").value,
+        source: document.getElementById("expenseSource").value,
+        amount,
+        note
+      });
+
+      saveAppData(true);
+      render();
+      e.target.reset();
+    });
+
+    // Delete Order / Expense
+    document.getElementById("orderTable").addEventListener("click", e => {
+      const id = e.target.getAttribute("data-del-ord");
+      const acc = getCurrentAccount();
+      if (!id || !acc) return;
+      acc.orders = acc.orders.filter(o => o.id !== id);
+      saveAppData(true);
+      render();
+    });
+
+    document.getElementById("expenseDetailTable").addEventListener("click", e => {
+      const id = e.target.getAttribute("data-del-exp");
+      const acc = getCurrentAccount();
+      if (!id || !acc) return;
+      acc.expenses = acc.expenses.filter(x => x.id !== id);
+      saveAppData(true);
+      render();
+    });
+
+    // Modal Saldo & Tupo
+    document.getElementById("btnOpenSaldoModal").addEventListener("click", () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      document.getElementById("modalInitOnline").value = acc.initialOnline;
+      document.getElementById("modalInitOffline").value = acc.initialOffline;
+      document.getElementById("modalTargetTupo").value = acc.targetDaily;
+      document.getElementById("saldoModal").classList.remove("hidden");
+    });
+
+    document.getElementById("btnSaveSaldoTupo").addEventListener("click", () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      acc.initialOnline = Number(document.getElementById("modalInitOnline").value) || 0;
+      acc.initialOffline = Number(document.getElementById("modalInitOffline").value) || 0;
+      acc.targetDaily = Number(document.getElementById("modalTargetTupo").value) || 0;
+      saveAppData(true);
+      render();
+      document.getElementById("saldoModal").classList.add("hidden");
+    });
+
+    document.getElementById("btnRunTransfer").addEventListener("click", () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      const amt = Number(document.getElementById("transferAmount").value) || 0;
+      if (amt <= 0) return;
+      acc.transfers.push({
+        id: "trf_" + Date.now(),
+        createdAt: new Date().toISOString(),
+        dir: document.getElementById("transferDir").value,
+        amount: amt
+      });
+      document.getElementById("transferAmount").value = "";
+      saveAppData(true);
+      render();
+      document.getElementById("saldoModal").classList.add("hidden");
+    });
+
+    // Modal Profil & Sync
+    document.getElementById("btnOpenProfile").addEventListener("click", () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      document.getElementById("profileNameInput").value = acc.name;
+      document.getElementById("firebaseUrlInput").value = appData.firebaseUrl || "";
+      document.getElementById("lastSyncLabel").textContent = "Update terakhir: " + (acc.updatedAt || "-");
+      document.getElementById("profileModal").classList.remove("hidden");
+    });
+
+    document.getElementById("btnSaveProfileSync").addEventListener("click", async () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      acc.name = document.getElementById("profileNameInput").value.trim() || acc.username;
+      appData.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim();
+      saveAppData(false);
+      if (appData.firebaseUrl) {
+        const remote = await pullAccountFromCloud(acc.username);
+        if (remote) appData.accounts[acc.username] = mergeAccountData(acc, remote);
+        await pushAccountToCloud(appData.accounts[acc.username]);
+        saveAppData(false);
+      }
+      render();
+      document.getElementById("profileModal").classList.add("hidden");
+    });
+
+    document.getElementById("btnSyncNow").addEventListener("click", async () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      if (!appData.firebaseUrl) {
+        setStatus("Isi Firebase Realtime Database URL di menu Profil & Sync.", true);
+        return;
+      }
+      const remote = await pullAccountFromCloud(acc.username);
+      if (remote) appData.accounts[acc.username] = mergeAccountData(acc, remote);
+      await pushAccountToCloud(appData.accounts[acc.username]);
+      saveAppData(false);
+      render();
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      const blob = new Blob([JSON.stringify(acc, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-${acc.username}-${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      const acc = getCurrentAccount();
+      if (!file || !acc) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result));
+          appData.accounts[acc.username] = mergeAccountData(acc, imported);
+          saveAppData(true);
+          render();
+          document.getElementById("profileModal").classList.add("hidden");
+        } catch (_) {
+          setStatus("File JSON tidak valid.", true);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Close modals
+    document.querySelectorAll("[data-close-modal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-close-modal");
+        document.getElementById(id).classList.add("hidden");
+      });
+    });
+
+    document.getElementById("btnToggleTheme").addEventListener("click", () => {
+      appData.lightMode = !appData.lightMode;
+      saveAppData(false);
+      render();
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
+
+    if (appData.activeUser && appData.firebaseUrl) {
+      const remote = await pullAccountFromCloud(appData.activeUser);
+      if (remote && appData.accounts[appData.activeUser]) {
+        appData.accounts[appData.activeUser] = mergeAccountData(appData.accounts[appData.activeUser], remote);
+        storageSet(DB_KEY, JSON.stringify(appData));
+      }
+    }
+
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
