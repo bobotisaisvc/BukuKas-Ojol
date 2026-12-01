@@ -90,8 +90,6 @@
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: var(--surface-2); }
-    .badge-paid { background: rgba(16, 185, 129, 0.18); color: var(--primary); }
-    .badge-unpaid { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
     .hidden { display: none !important; }
 
     .status-bar {
@@ -122,9 +120,6 @@
     .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
     .legend-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
     .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
-
-    .bill-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .bill-summary-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 0.8rem; }
   </style>
 </head>
 <body>
@@ -338,6 +333,14 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
+                <label for="orderCashAmount">Pembayaran Tunai (Rp — Bebas)</label>
+                <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
+              </div>
+              <div class="form-group">
+                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp — Bebas)</label>
+                <input type="text" inputmode="numeric" class="num-free" id="orderNonCashAmount" value="0" placeholder="0" />
+              </div>
+              <div class="form-group">
                 <label for="orderTip">Tips (Rp)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderTip" value="0" placeholder="0" />
               </div>
@@ -359,29 +362,6 @@
             </div>
             <button type="submit" class="btn-primary" style="width:100%;">Simpan Order</button>
           </form>
-
-          <!-- Tabel Tagih Pembayaran Tunai & Non-Tunai di bawah Simpan Order -->
-          <div class="bill-section">
-            <div class="card-title" style="margin-bottom:8px;">
-              <span>Tabel Tagih Pembayaran (Tunai &amp; Non-Tunai)</span>
-              <span class="badge badge-unpaid" id="billUnpaidBadge">Belum Lunas: Rp 0</span>
-            </div>
-            <div class="bill-summary-strip" id="billSummaryStrip"></div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Order / Resto</th>
-                    <th>Jenis</th>
-                    <th>Nominal Tagih</th>
-                    <th>Status</th>
-                    <th>Tagih</th>
-                  </tr>
-                </thead>
-                <tbody id="orderBillingTable"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
 
         <div class="card" style="margin-bottom:0">
@@ -461,8 +441,8 @@
                 <th>Nama Resto / Toko</th>
                 <th>Nomor Order</th>
                 <th>Metode Pembayaran</th>
-                <th>Status Tagih</th>
-                <th>Argo</th>
+                <th>Tunai</th>
+                <th>Non-Tunai</th>
                 <th>Tips</th>
                 <th>Total Dibayar</th>
                 <th>Aksi</th>
@@ -672,6 +652,18 @@
     return cleaned ? parseInt(cleaned, 10) : 0;
   }
 
+  function getOrderSplit(o) {
+    const argo = Number(o.amount) || 0;
+    const tip = Number(o.tip) || 0;
+    let cash = Number(o.cashAmount) || 0;
+    let nonCash = Number(o.nonCashAmount) || 0;
+    if (cash === 0 && nonCash === 0 && argo > 0) {
+      if (o.payment === "Tunai") cash = argo;
+      else nonCash = argo;
+    }
+    return { cash, nonCash, tip, total: cash + nonCash + tip };
+  }
+
   function todayStr() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -852,12 +844,21 @@
     let offline = Number(acc.initialOffline) || 0;
 
     for (const o of acc.orders || []) {
-      const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
-      if (o.payment === "Tunai") {
-        online -= total;
-        offline += total;
-      } else {
-        online += total;
+      const split = getOrderSplit(o);
+      if (split.cash > 0) {
+        online -= split.cash;
+        offline += split.cash;
+      }
+      if (split.nonCash > 0) {
+        online += split.nonCash;
+      }
+      if (split.tip > 0) {
+        if (o.payment === "Tunai") {
+          online -= split.tip;
+          offline += split.tip;
+        } else {
+          online += split.tip;
+        }
       }
     }
 
@@ -891,7 +892,7 @@
     for (const a of apps) totals[a] = 0;
     for (const o of periodOrders) {
       const app = apps.includes(o.app) ? o.app : "Lainnya";
-      const val = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+      const val = getOrderSplit(o).total;
       totals[app] = (totals[app] || 0) + val;
       grand += val;
     }
@@ -958,7 +959,7 @@
     const periodOrders = (acc.orders || []).filter(o => inPeriod(o.createdAt));
     const periodExpenses = (acc.expenses || []).filter(e => inPeriod(e.createdAt));
 
-    const grossIncome = periodOrders.reduce((s, o) => s + (Number(o.amount) || 0) + (Number(o.tip) || 0), 0);
+    const grossIncome = periodOrders.reduce((s, o) => s + getOrderSplit(o).total, 0);
     const totalExpense = periodExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const netIncome = grossIncome - totalExpense;
 
@@ -969,7 +970,7 @@
 
     const refDate = document.getElementById("filterDate").value || todayStr();
     const dailyOrders = (acc.orders || []).filter(o => getDateKey(o.createdAt) === refDate);
-    const dailyGross = dailyOrders.reduce((s, o) => s + (Number(o.amount) || 0) + (Number(o.tip) || 0), 0);
+    const dailyGross = dailyOrders.reduce((s, o) => s + getOrderSplit(o).total, 0);
     const target = Number(acc.targetDaily) || 150000;
     const pct = target > 0 ? Math.min(100, (dailyGross / target) * 100) : 0;
 
@@ -983,63 +984,28 @@
 
     renderDonut(periodOrders);
 
-    // Tabel Tagih Pembayaran Tunai & Non-Tunai di Form Catat Order
-    let tunaiUnpaid = 0;
-    let nonTunaiUnpaid = 0;
-    let totalPaid = 0;
-
-    for (const o of periodOrders) {
-      const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
-      if (o.billed) {
-        totalPaid += total;
-      } else if (o.payment === "Tunai") {
-        tunaiUnpaid += total;
-      } else {
-        nonTunaiUnpaid += total;
-      }
-    }
-    const grandUnpaid = tunaiUnpaid + nonTunaiUnpaid;
-
-    document.getElementById("billUnpaidBadge").textContent = "Belum Ditagih: " + formatRp(grandUnpaid);
-    document.getElementById("billSummaryStrip").innerHTML = `
-      <span class="badge badge-unpaid">Tagih Tunai: ${formatRp(tunaiUnpaid)}</span>
-      <span class="badge badge-unpaid">Tagih Non-Tunai: ${formatRp(nonTunaiUnpaid)}</span>
-      <span class="badge badge-paid">Sudah Ditagih: ${formatRp(totalPaid)}</span>
-    `;
-
-    const billingBody = document.getElementById("orderBillingTable");
-    if (periodOrders.length === 0) {
-      billingBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">Belum ada order untuk ditagih pada periode ini.</td></tr>`;
-    } else {
-      billingBody.innerHTML = periodOrders.slice().reverse().map(o => {
-        const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
-        const labelOrder = o.merchant ? `${escapeHtml(o.merchant)} (${escapeHtml(o.payment)})` : `${escapeHtml(o.app)} - ${escapeHtml(o.service)}`;
-        const isPaid = Boolean(o.billed);
-        return `<tr>
-          <td>${labelOrder}</td>
-          <td><span class="badge">${escapeHtml(o.payment)}</span></td>
-          <td><strong>${formatRp(total)}</strong></td>
-          <td><span class="badge ${isPaid ? "badge-paid" : "badge-unpaid"}">${isPaid ? "Tertagih" : "Belum"}</span></td>
-          <td>
-            <button type="button" class="btn-sm ${isPaid ? "btn-outline" : "btn-primary"}" data-toggle-bill="${o.id}">
-              ${isPaid ? "Batal" : "Tagih"}
-            </button>
-          </td>
-        </tr>`;
-      }).join("");
-    }
-
     // Tabel Ringkasan Nominal Pembayaran (Tunai vs Non-Tunai)
     const paymentRowsFull = PAYMENT_METHODS.map(method => {
-      const items = periodOrders.filter(o => o.payment === method);
-      const sumArgo = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-      const sumTips = items.reduce((a, b) => a + (Number(b.tip) || 0), 0);
-      const sumAll = sumArgo + sumTips;
+      let count = 0;
+      let sumMethod = 0;
+      let sumTips = 0;
+
+      for (const o of periodOrders) {
+        const sp = getOrderSplit(o);
+        const val = method === "Tunai" ? sp.cash : sp.nonCash;
+        if (val > 0 || o.payment === method) {
+          if (val > 0) count += 1;
+          sumMethod += val;
+          if (o.payment === method) sumTips += sp.tip;
+        }
+      }
+
+      const sumAll = sumMethod + sumTips;
       const share = grossIncome > 0 ? ((sumAll / grossIncome) * 100).toFixed(1) : "0.0";
       return `<tr>
         <td><span class="badge">${method}</span></td>
-        <td>${items.length}</td>
-        <td>${formatRp(sumArgo)}</td>
+        <td>${count}</td>
+        <td>${formatRp(sumMethod)}</td>
         <td>${formatRp(sumTips)}</td>
         <td class="text-green"><strong>${formatRp(sumAll)}</strong></td>
         <td>${share}%</td>
@@ -1048,12 +1014,19 @@
     document.getElementById("paymentSummaryTable").innerHTML = paymentRowsFull;
 
     const paymentRowsCompact = PAYMENT_METHODS.map(method => {
-      const items = periodOrders.filter(o => o.payment === method);
-      const sumAll = items.reduce((a, b) => a + (Number(b.amount) || 0) + (Number(b.tip) || 0), 0);
+      let count = 0;
+      let sumAll = 0;
+      for (const o of periodOrders) {
+        const sp = getOrderSplit(o);
+        const val = method === "Tunai" ? sp.cash : sp.nonCash;
+        const tipVal = o.payment === method ? sp.tip : 0;
+        if (val > 0) count += 1;
+        sumAll += val + tipVal;
+      }
       const share = grossIncome > 0 ? ((sumAll / grossIncome) * 100).toFixed(1) : "0.0";
       return `<tr>
         <td><span class="badge">${method}</span></td>
-        <td>${items.length}</td>
+        <td>${count}</td>
         <td class="text-green">${formatRp(sumAll)}</td>
         <td>${share}%</td>
       </tr>`;
@@ -1108,20 +1081,17 @@
       ordBody.innerHTML = `<tr><td colspan="10" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
     } else {
       ordBody.innerHTML = filteredOrders.slice().reverse().map(o => {
-        const argo = Number(o.amount) || 0;
-        const tip = Number(o.tip) || 0;
-        const total = argo + tip;
-        const isPaid = Boolean(o.billed);
+        const sp = getOrderSplit(o);
         return `<tr>
           <td>${new Date(o.createdAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</td>
           <td>${escapeHtml(o.app)} - ${escapeHtml(o.service)}</td>
           <td>${escapeHtml(o.merchant || "-")}</td>
           <td>${escapeHtml(o.orderNumber || "-")}</td>
           <td><span class="badge">${escapeHtml(o.payment)}</span></td>
-          <td><span class="badge ${isPaid ? "badge-paid" : "badge-unpaid"}">${isPaid ? "Tertagih" : "Belum"}</span></td>
-          <td>${formatRp(argo)}</td>
-          <td>${formatRp(tip)}</td>
-          <td class="text-green"><strong>+${formatRp(total)}</strong></td>
+          <td>${formatRp(sp.cash)}</td>
+          <td>${formatRp(sp.nonCash)}</td>
+          <td>${formatRp(sp.tip)}</td>
+          <td class="text-green"><strong>+${formatRp(sp.total)}</strong></td>
           <td><button type="button" class="btn-danger" data-del-ord="${o.id}">Hapus</button></td>
         </tr>`;
       }).join("");
@@ -1137,20 +1107,33 @@
     srvSel.innerHTML = list.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
   }
 
+  function syncPaymentAmountFields() {
+    const payType = document.getElementById("orderPayment").value;
+    const argoVal = parseExactAmount(document.getElementById("orderAmount").value);
+    const cashInp = document.getElementById("orderCashAmount");
+    const nonCashInp = document.getElementById("orderNonCashAmount");
+    if (payType === "Tunai") {
+      cashInp.value = String(argoVal);
+      nonCashInp.value = "0";
+    } else {
+      nonCashInp.value = String(argoVal);
+      cashInp.value = "0";
+    }
+  }
+
   function exportCsv() {
     const acc = getCurrentAccount();
     if (!acc) return;
     const rows = [
-      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Metode Pembayaran", "Status Tagih", "Nominal Argo", "Tips", "Total Dibayar"]
+      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Metode Pembayaran", "Nominal Tunai", "Nominal Non-Tunai", "Tips", "Total Dibayar"]
     ];
     for (const o of acc.orders || []) {
-      const argo = Number(o.amount) || 0;
-      const tip = Number(o.tip) || 0;
-      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, o.billed ? "Tertagih" : "Belum", argo, tip, argo + tip]);
+      const sp = getOrderSplit(o);
+      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, sp.cash, sp.nonCash, sp.tip, sp.total]);
     }
     for (const e of acc.expenses || []) {
       const amt = Number(e.amount) || 0;
-      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", "-", -amt, 0, -amt]);
+      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", e.source === "Offline" ? -amt : 0, e.source === "Online" ? -amt : 0, 0, -amt]);
     }
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1188,7 +1171,7 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-cache-v3";
+        const CACHE_NAME = "bukukas-ojol-cache-v4";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
           self.skipWaiting();
@@ -1335,11 +1318,14 @@
     document.getElementById("filterMonth").addEventListener("change", render);
     document.getElementById("searchInput").addEventListener("input", render);
     document.getElementById("orderApp").addEventListener("change", syncServicesDropdown);
+    document.getElementById("orderPayment").addEventListener("change", syncPaymentAmountFields);
+    document.getElementById("orderAmount").addEventListener("input", syncPaymentAmountFields);
 
     document.querySelectorAll(".chip[data-add]").forEach(chip => {
       chip.addEventListener("click", () => {
         const el = document.getElementById("orderAmount");
         el.value = String(parseExactAmount(el.value) + parseExactAmount(chip.dataset.add));
+        syncPaymentAmountFields();
       });
     });
 
@@ -1347,10 +1333,20 @@
       e.preventDefault();
       const acc = getCurrentAccount();
       if (!acc) return;
-      const amount = parseExactAmount(document.getElementById("orderAmount").value);
+      const payment = document.getElementById("orderPayment").value;
       const tip = parseExactAmount(document.getElementById("orderTip").value);
-      if (amount <= 0) {
-        setStatus("Nominal argo harus lebih dari 0.", true);
+      let cashAmount = parseExactAmount(document.getElementById("orderCashAmount").value);
+      let nonCashAmount = parseExactAmount(document.getElementById("orderNonCashAmount").value);
+      const argoInput = parseExactAmount(document.getElementById("orderAmount").value);
+
+      if (cashAmount === 0 && nonCashAmount === 0 && argoInput > 0) {
+        if (payment === "Tunai") cashAmount = argoInput;
+        else nonCashAmount = argoInput;
+      }
+
+      const amount = cashAmount + nonCashAmount;
+      if (amount <= 0 && tip <= 0) {
+        setStatus("Isi nominal pembayaran tunai atau non-tunai terlebih dahulu.", true);
         return;
       }
 
@@ -1359,9 +1355,10 @@
         createdAt: new Date().toISOString(),
         app: document.getElementById("orderApp").value,
         service: document.getElementById("orderService").value,
-        payment: document.getElementById("orderPayment").value,
-        billed: false,
+        payment,
         amount,
+        cashAmount,
+        nonCashAmount,
         tip,
         merchant: document.getElementById("orderMerchant").value.trim(),
         orderNumber: document.getElementById("orderNumber").value.trim()
@@ -1371,18 +1368,9 @@
       render();
       e.target.reset();
       document.getElementById("orderTip").value = "0";
+      document.getElementById("orderCashAmount").value = "0";
+      document.getElementById("orderNonCashAmount").value = "0";
       syncServicesDropdown();
-    });
-
-    document.getElementById("orderBillingTable").addEventListener("click", e => {
-      const id = e.target.getAttribute("data-toggle-bill");
-      const acc = getCurrentAccount();
-      if (!id || !acc) return;
-      const targetOrd = (acc.orders || []).find(o => o.id === id);
-      if (!targetOrd) return;
-      targetOrd.billed = !Boolean(targetOrd.billed);
-      saveAppData(true);
-      render();
     });
 
     document.getElementById("expenseForm").addEventListener("submit", e => {
