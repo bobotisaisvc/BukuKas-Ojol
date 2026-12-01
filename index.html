@@ -251,7 +251,7 @@
     <div id="view-dashboard">
       <div class="grid-4">
         <div class="card" style="margin-bottom:0">
-          <div class="stat-label">Saldo Online (Dompet App)</div>
+          <div class="stat-label">Saldo Online (Argo &amp; Non-Tunai)</div>
           <div class="stat-value text-blue" id="kpiOnline">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
@@ -324,20 +324,20 @@
               <div class="form-group">
                 <label for="orderPayment">Pembayaran</label>
                 <select id="orderPayment">
-                  <option value="Tunai">Tunai (-Online, +Offline)</option>
-                  <option value="Non-Tunai">Non-Tunai (+Saldo Online)</option>
+                  <option value="Tunai">Tunai</option>
+                  <option value="Non-Tunai">Non-Tunai</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="orderAmount">Nominal Argo / Jasa (Rp — Bebas)</label>
+                <label for="orderAmount">Nominal Argo / Jasa (Rp — Saldo Online)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
-                <label for="orderCashAmount">Pembayaran Tunai (Rp)</label>
+                <label for="orderCashAmount">Pembayaran Tunai (Rp — Saldo Tunai)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
-                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp)</label>
+                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp — Saldo Online)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderNonCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
@@ -804,21 +804,14 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      if (b.cash > 0) {
-        online -= b.cash;
-        offline += b.cash;
-      }
-      if (b.nonCash > 0) {
-        online += b.nonCash;
-      }
-      const serviceAndTip = b.argo + b.tip;
-      if (serviceAndTip > 0) {
-        if (o.payment === "Tunai") {
-          online -= serviceAndTip;
-          offline += serviceAndTip;
-        } else {
-          online += serviceAndTip;
-        }
+      // Argo (pendapatan jasa) & Non-Tunai masuk ke Saldo Online saja
+      online += b.argo + b.nonCash;
+      // Pembayaran Tunai masuk ke Saldo Offline / Tunai saja
+      offline += b.cash;
+      // Tips mengikuti metode pembayaran order
+      if (b.tip > 0) {
+        if (o.payment === "Tunai") offline += b.tip;
+        else online += b.tip;
       }
     }
 
@@ -1068,7 +1061,7 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-cache-v6";
+        const CACHE_NAME = "bukukas-ojol-cache-v7";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
           self.skipWaiting();
