@@ -333,11 +333,11 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
-                <label for="orderCashAmount">Pembayaran Tunai (Rp — Bebas)</label>
+                <label for="orderCashAmount">Pembayaran Tunai (Rp)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
-                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp — Bebas)</label>
+                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderNonCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
@@ -403,34 +403,13 @@
 
     <!-- VIEW 3: RIWAYAT & LAPORAN -->
     <div id="view-history" class="hidden">
-      <!-- Tabel Ringkasan Nominal Pembayaran -->
       <div class="card">
         <div class="card-title">
-          <span>Tabel Ringkasan Nominal Pembayaran (Tunai vs Non-Tunai)</span>
-          <button type="button" class="btn-outline btn-sm" id="btnExportCsv">Export CSV</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Metode Pembayaran</th>
-                <th>Jumlah Order</th>
-                <th>Total Argo</th>
-                <th>Total Tips</th>
-                <th>Total Pembayaran</th>
-                <th>Porsi</th>
-              </tr>
-            </thead>
-            <tbody id="paymentSummaryTable"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tabel Riwayat Order -->
-      <div class="card">
-        <div class="card-title">
-          <span>Riwayat &amp; Tabel Nominal Pembayaran Order</span>
-          <input type="text" id="searchInput" placeholder="Cari resto, no. order, pembayaran..." style="max-width:260px;" />
+          <span>Riwayat Order</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="searchInput" placeholder="Cari resto, no. order..." style="max-width:220px;" />
+            <button type="button" class="btn-outline btn-sm" id="btnExportCsv">Export CSV</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -440,11 +419,11 @@
                 <th>Aplikasi &amp; Layanan</th>
                 <th>Nama Resto / Toko</th>
                 <th>Nomor Order</th>
-                <th>Metode Pembayaran</th>
+                <th>Pembayaran</th>
                 <th>Tunai</th>
                 <th>Non-Tunai</th>
                 <th>Tips</th>
-                <th>Total Dibayar</th>
+                <th>Total</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -453,10 +432,9 @@
         </div>
       </div>
 
-      <!-- Tabel Ringkasan & Rincian Pengeluaran -->
       <div class="card">
         <div class="card-title">
-          <span>Tabel Ringkasan &amp; Rincian Pengeluaran</span>
+          <span>Ringkasan &amp; Rincian Pengeluaran</span>
         </div>
         <div class="table-wrap" style="margin-bottom:14px;">
           <table>
@@ -489,44 +467,23 @@
       </div>
     </div>
 
-    <!-- Tabel Ringkasan Cepat di Bawah -->
-    <div class="grid-2">
-      <div class="card" style="margin-bottom:0">
-        <div class="card-title">
-          <span>Ringkasan Nominal Pembayaran</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Pembayaran</th>
-                <th>Order</th>
-                <th>Total Dibayar</th>
-                <th>Porsi</th>
-              </tr>
-            </thead>
-            <tbody id="quickPaymentSummary"></tbody>
-          </table>
-        </div>
+    <!-- Ringkasan Cepat di Bawah -->
+    <div class="card">
+      <div class="card-title">
+        <span>Ringkasan Pengeluaran (Bensin, Makan/Minum, Service, Lainnya)</span>
       </div>
-
-      <div class="card" style="margin-bottom:0">
-        <div class="card-title">
-          <span>Ringkasan Pengeluaran (Bensin, Makan/Minum, Service, Lainnya)</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kategori</th>
-                <th>Jumlah</th>
-                <th>Total Nominal</th>
-                <th>Porsi</th>
-              </tr>
-            </thead>
-            <tbody id="quickExpenseSummary"></tbody>
-          </table>
-        </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kategori</th>
+              <th>Jumlah</th>
+              <th>Total Nominal</th>
+              <th>Porsi</th>
+            </tr>
+          </thead>
+          <tbody id="quickExpenseSummary"></tbody>
+        </table>
       </div>
     </div>
   </main>
@@ -614,7 +571,6 @@
   const DB_KEY = "bukukas_ojol_full_v1";
   const DEFAULT_FIREBASE_URL = "https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app";
   const CATEGORIES = ["Bensin", "Makan/Minum", "Service", "Lainnya"];
-  const PAYMENT_METHODS = ["Tunai", "Non-Tunai"];
   const SERVICES_BY_APP = {
     Gojek: ["GoRide", "GoCar", "GoFood", "Go Instant"],
     Grab: ["Ride", "Car", "Food", "Instant"],
@@ -984,56 +940,6 @@
 
     renderDonut(periodOrders);
 
-    // Tabel Ringkasan Nominal Pembayaran (Tunai vs Non-Tunai)
-    const paymentRowsFull = PAYMENT_METHODS.map(method => {
-      let count = 0;
-      let sumMethod = 0;
-      let sumTips = 0;
-
-      for (const o of periodOrders) {
-        const sp = getOrderSplit(o);
-        const val = method === "Tunai" ? sp.cash : sp.nonCash;
-        if (val > 0 || o.payment === method) {
-          if (val > 0) count += 1;
-          sumMethod += val;
-          if (o.payment === method) sumTips += sp.tip;
-        }
-      }
-
-      const sumAll = sumMethod + sumTips;
-      const share = grossIncome > 0 ? ((sumAll / grossIncome) * 100).toFixed(1) : "0.0";
-      return `<tr>
-        <td><span class="badge">${method}</span></td>
-        <td>${count}</td>
-        <td>${formatRp(sumMethod)}</td>
-        <td>${formatRp(sumTips)}</td>
-        <td class="text-green"><strong>${formatRp(sumAll)}</strong></td>
-        <td>${share}%</td>
-      </tr>`;
-    }).join("");
-    document.getElementById("paymentSummaryTable").innerHTML = paymentRowsFull;
-
-    const paymentRowsCompact = PAYMENT_METHODS.map(method => {
-      let count = 0;
-      let sumAll = 0;
-      for (const o of periodOrders) {
-        const sp = getOrderSplit(o);
-        const val = method === "Tunai" ? sp.cash : sp.nonCash;
-        const tipVal = o.payment === method ? sp.tip : 0;
-        if (val > 0) count += 1;
-        sumAll += val + tipVal;
-      }
-      const share = grossIncome > 0 ? ((sumAll / grossIncome) * 100).toFixed(1) : "0.0";
-      return `<tr>
-        <td><span class="badge">${method}</span></td>
-        <td>${count}</td>
-        <td class="text-green">${formatRp(sumAll)}</td>
-        <td>${share}%</td>
-      </tr>`;
-    }).join("");
-    document.getElementById("quickPaymentSummary").innerHTML = paymentRowsCompact;
-
-    // Tabel Ringkasan Pengeluaran
     const summaryRows = CATEGORIES.map(cat => {
       const items = periodExpenses.filter(e => e.category === cat);
       const sum = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
@@ -1125,7 +1031,7 @@
     const acc = getCurrentAccount();
     if (!acc) return;
     const rows = [
-      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Metode Pembayaran", "Nominal Tunai", "Nominal Non-Tunai", "Tips", "Total Dibayar"]
+      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Pembayaran", "Tunai", "Non-Tunai", "Tips", "Total"]
     ];
     for (const o of acc.orders || []) {
       const sp = getOrderSplit(o);
@@ -1171,7 +1077,7 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-cache-v4";
+        const CACHE_NAME = "bukukas-ojol-cache-v5";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
           self.skipWaiting();
