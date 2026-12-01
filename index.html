@@ -154,15 +154,15 @@
       <button type="button" class="btn-sm auth-tab" data-auth-mode="register">Buat Akun Baru</button>
     </div>
 
-    <form id="loginForm">
+    <form id="loginForm" novalidate>
       <div class="form-grid" style="grid-template-columns:1fr;">
         <div class="form-group">
           <label for="loginUsername">Username / Email</label>
-          <input type="text" id="loginUsername" required placeholder="Contoh: driver_balok" />
+          <input type="text" id="loginUsername" placeholder="Contoh: driver_balok" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" required placeholder="Masukkan password" />
+          <input type="password" id="loginPassword" placeholder="Masukkan password" />
         </div>
         <div class="form-group">
           <label for="authFirebaseUrl">Firebase Realtime Database URL (Otomatis Terhubung Sync HP ↔ PC)</label>
@@ -175,31 +175,31 @@
       </div>
     </form>
 
-    <form id="registerForm" class="hidden">
+    <form id="registerForm" class="hidden" novalidate>
       <div class="form-grid">
         <div class="form-group">
           <label for="regName">Nama Driver</label>
-          <input type="text" id="regName" required placeholder="Nama lengkap / panggilan" />
+          <input type="text" id="regName" placeholder="Nama lengkap / panggilan" />
         </div>
         <div class="form-group">
           <label for="regUsername">Username / Email</label>
-          <input type="text" id="regUsername" required placeholder="Unik untuk login" />
+          <input type="text" id="regUsername" placeholder="Unik untuk login" />
         </div>
         <div class="form-group">
           <label for="regPassword">Password (min. 4 karakter)</label>
-          <input type="password" id="regPassword" minlength="4" required placeholder="Buat password" />
+          <input type="password" id="regPassword" placeholder="Buat password" />
         </div>
         <div class="form-group">
           <label for="regTarget">Target Tupo Harian (Rp)</label>
-          <input type="number" id="regTarget" min="0" step="5000" value="150000" />
+          <input type="text" inputmode="numeric" class="num-free" id="regTarget" value="150000" />
         </div>
         <div class="form-group">
           <label for="regOnline">Saldo Awal Online (Rp)</label>
-          <input type="number" id="regOnline" min="0" step="1000" value="0" />
+          <input type="text" inputmode="numeric" class="num-free" id="regOnline" value="0" />
         </div>
         <div class="form-group">
           <label for="regOffline">Saldo Awal Tunai / Offline (Rp)</label>
-          <input type="number" id="regOffline" min="0" step="1000" value="0" />
+          <input type="text" inputmode="numeric" class="num-free" id="regOffline" value="0" />
         </div>
       </div>
       <div style="margin-top:14px;">
@@ -301,7 +301,7 @@
       <div class="grid-2">
         <div class="card" style="margin-bottom:0">
           <div class="card-title">Catat Order Ojol</div>
-          <form id="orderForm">
+          <form id="orderForm" novalidate>
             <div class="form-grid">
               <div class="form-group">
                 <label for="orderApp">Aplikasi</label>
@@ -329,12 +329,12 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="orderAmount">Nominal Argo (Rp)</label>
-                <input type="number" id="orderAmount" min="1" step="500" required placeholder="12000" />
+                <label for="orderAmount">Nominal Argo (Rp — Bebas)</label>
+                <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
                 <label for="orderTip">Tips (Rp)</label>
-                <input type="number" id="orderTip" min="0" step="500" value="0" />
+                <input type="text" inputmode="numeric" class="num-free" id="orderTip" value="0" placeholder="0" />
               </div>
               <div class="form-group">
                 <label for="orderMerchant">Nama Resto / Toko / Lokasi</label>
@@ -358,7 +358,7 @@
 
         <div class="card" style="margin-bottom:0">
           <div class="card-title">Catat Pengeluaran</div>
-          <form id="expenseForm">
+          <form id="expenseForm" novalidate>
             <div class="form-grid">
               <div class="form-group">
                 <label for="expenseCategory">Kategori</label>
@@ -377,12 +377,12 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="expenseAmount">Nominal (Rp)</label>
-                <input type="number" id="expenseAmount" min="1" step="500" required placeholder="15000" />
+                <label for="expenseAmount">Nominal (Rp — Bebas)</label>
+                <input type="text" inputmode="numeric" class="num-free" id="expenseAmount" placeholder="Contoh: 15250" />
               </div>
               <div class="form-group">
                 <label for="expenseNote">Keterangan (Dapat Diisi Sendiri)</label>
-                <input type="text" id="expenseNote" required placeholder="Tulis keterangan..." />
+                <input type="text" id="expenseNote" placeholder="Tulis keterangan..." />
               </div>
             </div>
             <div style="margin-top:16px;">
@@ -395,10 +395,59 @@
 
     <!-- VIEW 3: RIWAYAT & LAPORAN -->
     <div id="view-history" class="hidden">
+      <!-- Tabel Ringkasan Nominal Pembayaran -->
+      <div class="card">
+        <div class="card-title">
+          <span>Tabel Ringkasan Nominal Pembayaran (Tunai vs Non-Tunai)</span>
+          <button type="button" class="btn-outline btn-sm" id="btnExportCsv">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metode Pembayaran</th>
+                <th>Jumlah Order</th>
+                <th>Total Argo</th>
+                <th>Total Tips</th>
+                <th>Total Pembayaran</th>
+                <th>Porsi</th>
+              </tr>
+            </thead>
+            <tbody id="paymentSummaryTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat Order -->
+      <div class="card">
+        <div class="card-title">
+          <span>Riwayat &amp; Tabel Nominal Pembayaran Order</span>
+          <input type="text" id="searchInput" placeholder="Cari resto, no. order, pembayaran..." style="max-width:260px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Aplikasi &amp; Layanan</th>
+                <th>Nama Resto / Toko</th>
+                <th>Nomor Order</th>
+                <th>Metode Pembayaran</th>
+                <th>Argo</th>
+                <th>Tips</th>
+                <th>Total Dibayar</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="orderTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabel Ringkasan & Rincian Pengeluaran -->
       <div class="card">
         <div class="card-title">
           <span>Tabel Ringkasan &amp; Rincian Pengeluaran</span>
-          <button type="button" class="btn-outline btn-sm" id="btnExportCsv">Export CSV</button>
         </div>
         <div class="table-wrap" style="margin-bottom:14px;">
           <table>
@@ -429,48 +478,46 @@
           </table>
         </div>
       </div>
+    </div>
 
-      <div class="card">
+    <!-- Tabel Ringkasan Cepat di Bawah -->
+    <div class="grid-2">
+      <div class="card" style="margin-bottom:0">
         <div class="card-title">
-          <span>Riwayat Order</span>
-          <input type="text" id="searchInput" placeholder="Cari resto, no. order, layanan..." style="max-width:260px;" />
+          <span>Ringkasan Nominal Pembayaran</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Waktu</th>
-                <th>Aplikasi &amp; Layanan</th>
-                <th>Nama Resto / Toko</th>
-                <th>Nomor Order</th>
                 <th>Pembayaran</th>
-                <th>Total</th>
-                <th>Aksi</th>
+                <th>Order</th>
+                <th>Total Dibayar</th>
+                <th>Porsi</th>
               </tr>
             </thead>
-            <tbody id="orderTable"></tbody>
+            <tbody id="quickPaymentSummary"></tbody>
           </table>
         </div>
       </div>
-    </div>
 
-    <!-- Tabel Pengeluaran & Order Tetap Dapat Diakses Cepat -->
-    <div class="card">
-      <div class="card-title">
-        <span>Ringkasan Pengeluaran (Bensin, Makan/Minum, Service, Lainnya)</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Kategori</th>
-              <th>Jumlah</th>
-              <th>Total Nominal</th>
-              <th>Porsi</th>
-            </tr>
-          </thead>
-          <tbody id="quickExpenseSummary"></tbody>
-        </table>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">
+          <span>Ringkasan Pengeluaran (Bensin, Makan/Minum, Service, Lainnya)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kategori</th>
+                <th>Jumlah</th>
+                <th>Total Nominal</th>
+                <th>Porsi</th>
+              </tr>
+            </thead>
+            <tbody id="quickExpenseSummary"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </main>
@@ -493,15 +540,15 @@
     <div class="form-grid" style="margin-bottom:14px;">
       <div class="form-group">
         <label for="modalInitOnline">Saldo Awal Online (Rp)</label>
-        <input type="number" id="modalInitOnline" min="0" step="1000" />
+        <input type="text" inputmode="numeric" class="num-free" id="modalInitOnline" />
       </div>
       <div class="form-group">
         <label for="modalInitOffline">Saldo Awal Tunai / Offline (Rp)</label>
-        <input type="number" id="modalInitOffline" min="0" step="1000" />
+        <input type="text" inputmode="numeric" class="num-free" id="modalInitOffline" />
       </div>
       <div class="form-group" style="grid-column:1 / -1;">
         <label for="modalTargetTupo">Target Tupo Harian (Rp)</label>
-        <input type="number" id="modalTargetTupo" min="0" step="5000" />
+        <input type="text" inputmode="numeric" class="num-free" id="modalTargetTupo" />
       </div>
     </div>
     <button type="button" class="btn-primary" id="btnSaveSaldoTupo" style="width:100%; margin-bottom:16px;">Simpan Pengaturan</button>
@@ -518,7 +565,7 @@
       </div>
       <div class="form-group">
         <label for="transferAmount">Nominal Mutasi (Rp)</label>
-        <input type="number" id="transferAmount" min="500" step="500" placeholder="50000" />
+        <input type="text" inputmode="numeric" class="num-free" id="transferAmount" placeholder="50000" />
       </div>
     </div>
     <button type="button" class="btn-outline" id="btnRunTransfer" style="width:100%; margin-top:10px;">Proses Mutasi Saldo</button>
@@ -558,6 +605,7 @@
   const DB_KEY = "bukukas_ojol_full_v1";
   const DEFAULT_FIREBASE_URL = "https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app";
   const CATEGORIES = ["Bensin", "Makan/Minum", "Service", "Lainnya"];
+  const PAYMENT_METHODS = ["Tunai", "Non-Tunai"];
   const SERVICES_BY_APP = {
     Gojek: ["GoRide", "GoCar", "GoFood", "Go Instant"],
     Grab: ["Ride", "Car", "Food", "Instant"],
@@ -588,6 +636,11 @@
     } catch (_) {
       memoryStore[key] = val;
     }
+  }
+
+  function parseExactAmount(val) {
+    const cleaned = String(val ?? "").replace(/[^\d]/g, "");
+    return cleaned ? parseInt(cleaned, 10) : 0;
   }
 
   function todayStr() {
@@ -728,7 +781,7 @@
 
   function mergeAccountData(localAcc, remoteAcc) {
     if (!remoteAcc) return localAcc;
-    const merged = {
+    return {
       ...localAcc,
       name: remoteAcc.name || localAcc.name,
       password: remoteAcc.password || localAcc.password,
@@ -740,7 +793,6 @@
       transfers: Array.isArray(remoteAcc.transfers) ? remoteAcc.transfers : (localAcc.transfers || []),
       updatedAt: remoteAcc.updatedAt || localAcc.updatedAt
     };
-    return merged;
   }
 
   function getDateKey(isoStr) {
@@ -902,6 +954,38 @@
 
     renderDonut(periodOrders);
 
+    // Tabel Ringkasan Nominal Pembayaran (Tunai vs Non-Tunai)
+    const paymentRowsFull = PAYMENT_METHODS.map(method => {
+      const items = periodOrders.filter(o => o.payment === method);
+      const sumArgo = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const sumTips = items.reduce((a, b) => a + (Number(b.tip) || 0), 0);
+      const sumAll = sumArgo + sumTips;
+      const share = grossIncome > 0 ? ((sumAll / grossIncome) * 100).toFixed(1) : "0.0";
+      return `<tr>
+        <td><span class="badge">${method}</span></td>
+        <td>${items.length}</td>
+        <td>${formatRp(sumArgo)}</td>
+        <td>${formatRp(sumTips)}</td>
+        <td class="text-green"><strong>${formatRp(sumAll)}</strong></td>
+        <td>${share}%</td>
+      </tr>`;
+    }).join("");
+    document.getElementById("paymentSummaryTable").innerHTML = paymentRowsFull;
+
+    const paymentRowsCompact = PAYMENT_METHODS.map(method => {
+      const items = periodOrders.filter(o => o.payment === method);
+      const sumAll = items.reduce((a, b) => a + (Number(b.amount) || 0) + (Number(b.tip) || 0), 0);
+      const share = grossIncome > 0 ? ((sumAll / grossIncome) * 100).toFixed(1) : "0.0";
+      return `<tr>
+        <td><span class="badge">${method}</span></td>
+        <td>${items.length}</td>
+        <td class="text-green">${formatRp(sumAll)}</td>
+        <td>${share}%</td>
+      </tr>`;
+    }).join("");
+    document.getElementById("quickPaymentSummary").innerHTML = paymentRowsCompact;
+
+    // Tabel Ringkasan Pengeluaran
     const summaryRows = CATEGORIES.map(cat => {
       const items = periodExpenses.filter(e => e.category === cat);
       const sum = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
@@ -946,17 +1030,21 @@
 
     const ordBody = document.getElementById("orderTable");
     if (filteredOrders.length === 0) {
-      ordBody.innerHTML = `<tr><td colspan="7" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
+      ordBody.innerHTML = `<tr><td colspan="9" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
     } else {
       ordBody.innerHTML = filteredOrders.slice().reverse().map(o => {
-        const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+        const argo = Number(o.amount) || 0;
+        const tip = Number(o.tip) || 0;
+        const total = argo + tip;
         return `<tr>
           <td>${new Date(o.createdAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</td>
           <td>${escapeHtml(o.app)} - ${escapeHtml(o.service)}</td>
           <td>${escapeHtml(o.merchant || "-")}</td>
           <td>${escapeHtml(o.orderNumber || "-")}</td>
           <td><span class="badge">${escapeHtml(o.payment)}</span></td>
-          <td class="text-green">+${formatRp(total)}</td>
+          <td>${formatRp(argo)}</td>
+          <td>${formatRp(tip)}</td>
+          <td class="text-green"><strong>+${formatRp(total)}</strong></td>
           <td><button type="button" class="btn-danger" data-del-ord="${o.id}">Hapus</button></td>
         </tr>`;
       }).join("");
@@ -976,13 +1064,16 @@
     const acc = getCurrentAccount();
     if (!acc) return;
     const rows = [
-      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Pembayaran", "Nominal", "Tips"]
+      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Metode Pembayaran", "Nominal Argo", "Tips", "Total Dibayar"]
     ];
     for (const o of acc.orders || []) {
-      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, o.amount || 0, o.tip || 0]);
+      const argo = Number(o.amount) || 0;
+      const tip = Number(o.tip) || 0;
+      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, argo, tip, argo + tip]);
     }
     for (const e of acc.expenses || []) {
-      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", -(Number(e.amount) || 0), 0]);
+      const amt = Number(e.amount) || 0;
+      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", -amt, 0, -amt]);
     }
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1020,10 +1111,14 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-cache-v1";
+        const CACHE_NAME = "bukukas-ojol-cache-v2";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
           self.skipWaiting();
+        });
+        self.addEventListener("activate", e => {
+          e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
+          self.clients.claim();
         });
         self.addEventListener("fetch", e => {
           if (e.request.method !== "GET") return;
@@ -1060,6 +1155,14 @@
     document.getElementById("authFirebaseUrl").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
     syncServicesDropdown();
     initPwa();
+
+    // Hanya terima digit murni tanpa pembulatan atau kelipatan
+    document.querySelectorAll(".num-free").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const digits = inp.value.replace(/[^\d]/g, "");
+        if (inp.value !== digits) inp.value = digits;
+      });
+    });
 
     document.querySelectorAll(".auth-tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1111,9 +1214,9 @@
       const name = document.getElementById("regName").value.trim();
       const username = document.getElementById("regUsername").value.trim().toLowerCase();
       const password = document.getElementById("regPassword").value;
-      const target = Number(document.getElementById("regTarget").value) || 150000;
-      const online = Number(document.getElementById("regOnline").value) || 0;
-      const offline = Number(document.getElementById("regOffline").value) || 0;
+      const target = parseExactAmount(document.getElementById("regTarget").value) || 150000;
+      const online = parseExactAmount(document.getElementById("regOnline").value);
+      const offline = parseExactAmount(document.getElementById("regOffline").value);
 
       if (!username || password.length < 4) {
         setStatus("Isi username dan password minimal 4 karakter.", true);
@@ -1160,7 +1263,7 @@
     document.querySelectorAll(".chip[data-add]").forEach(chip => {
       chip.addEventListener("click", () => {
         const el = document.getElementById("orderAmount");
-        el.value = (Number(el.value) || 0) + (Number(chip.dataset.add) || 0);
+        el.value = String(parseExactAmount(el.value) + parseExactAmount(chip.dataset.add));
       });
     });
 
@@ -1168,10 +1271,10 @@
       e.preventDefault();
       const acc = getCurrentAccount();
       if (!acc) return;
-      const amount = Number(document.getElementById("orderAmount").value) || 0;
-      const tip = Number(document.getElementById("orderTip").value) || 0;
+      const amount = parseExactAmount(document.getElementById("orderAmount").value);
+      const tip = parseExactAmount(document.getElementById("orderTip").value);
       if (amount <= 0) {
-        setStatus("Nominal order harus lebih dari 0.", true);
+        setStatus("Nominal argo harus lebih dari 0.", true);
         return;
       }
 
@@ -1198,7 +1301,7 @@
       e.preventDefault();
       const acc = getCurrentAccount();
       if (!acc) return;
-      const amount = Number(document.getElementById("expenseAmount").value) || 0;
+      const amount = parseExactAmount(document.getElementById("expenseAmount").value);
       const note = document.getElementById("expenseNote").value.trim();
       if (amount <= 0 || !note) {
         setStatus("Isi nominal pengeluaran dan keterangan terlebih dahulu.", true);
@@ -1240,18 +1343,18 @@
     document.getElementById("btnOpenSaldoModal").addEventListener("click", () => {
       const acc = getCurrentAccount();
       if (!acc) return;
-      document.getElementById("modalInitOnline").value = acc.initialOnline;
-      document.getElementById("modalInitOffline").value = acc.initialOffline;
-      document.getElementById("modalTargetTupo").value = acc.targetDaily;
+      document.getElementById("modalInitOnline").value = String(acc.initialOnline || 0);
+      document.getElementById("modalInitOffline").value = String(acc.initialOffline || 0);
+      document.getElementById("modalTargetTupo").value = String(acc.targetDaily || 0);
       document.getElementById("saldoModal").classList.remove("hidden");
     });
 
     document.getElementById("btnSaveSaldoTupo").addEventListener("click", () => {
       const acc = getCurrentAccount();
       if (!acc) return;
-      acc.initialOnline = Number(document.getElementById("modalInitOnline").value) || 0;
-      acc.initialOffline = Number(document.getElementById("modalInitOffline").value) || 0;
-      acc.targetDaily = Number(document.getElementById("modalTargetTupo").value) || 0;
+      acc.initialOnline = parseExactAmount(document.getElementById("modalInitOnline").value);
+      acc.initialOffline = parseExactAmount(document.getElementById("modalInitOffline").value);
+      acc.targetDaily = parseExactAmount(document.getElementById("modalTargetTupo").value);
       saveAppData(true);
       render();
       document.getElementById("saldoModal").classList.add("hidden");
@@ -1260,7 +1363,7 @@
     document.getElementById("btnRunTransfer").addEventListener("click", () => {
       const acc = getCurrentAccount();
       if (!acc) return;
-      const amt = Number(document.getElementById("transferAmount").value) || 0;
+      const amt = parseExactAmount(document.getElementById("transferAmount").value);
       if (amt <= 0) return;
       acc.transfers.push({
         id: "trf_" + Date.now(),
