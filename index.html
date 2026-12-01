@@ -265,7 +265,7 @@
     <div id="view-dashboard">
       <div class="grid-4">
         <div class="card" style="margin-bottom:0">
-          <div class="stat-label">Saldo Online (Argo &amp; Non-Tunai)</div>
+          <div class="stat-label">Saldo Online (Argo &amp; Non-Tunai − Tunai)</div>
           <div class="stat-value text-blue" id="kpiOnline">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
@@ -273,7 +273,7 @@
           <div class="stat-value text-amber" id="kpiOffline">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
-          <div class="stat-label">Pendapatan Bersih (Argo − Pengeluaran)</div>
+          <div class="stat-label">Pendapatan Bersih (Dari Argo)</div>
           <div class="stat-value text-green" id="kpiNet">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
@@ -347,7 +347,7 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
-                <label for="orderCashAmount">Pembayaran Tunai (Rp — Saldo Tunai)</label>
+                <label for="orderCashAmount">Pembayaran Tunai (Rp — +Tunai, −Online)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
@@ -646,7 +646,7 @@
 
 <script>
 (function () {
-  const APP_VERSION = "v1.8.0-2026-12-01";
+  const APP_VERSION = "v1.10.0-2026-12-01";
   const VERSION_KEY = "bukukas_ojol_seen_version";
   const DB_KEY = "bukukas_ojol_full_v1";
   const DEFAULT_FIREBASE_URL = "https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -911,7 +911,8 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      online += b.argo + b.nonCash;
+      // Argo & Non-Tunai menambah saldo online; pembayaran tunai mengurangi saldo online & menambah saldo offline
+      online += b.argo + b.nonCash - b.cash;
       offline += b.cash;
       if (b.tip > 0) {
         if (o.payment === "Tunai") offline += b.tip;
@@ -1016,10 +1017,8 @@
     const periodOrders = (acc.orders || []).filter(o => inPeriod(o.createdAt));
     const periodExpenses = (acc.expenses || []).filter(e => inPeriod(e.createdAt));
 
-    // Pendapatan bersih berdasarkan hasil Argo saja dikurangi total pengeluaran periode
-    const totalArgoPeriod = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo, 0);
+    const netIncome = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo, 0);
     const totalExpense = periodExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const netIncome = totalArgoPeriod - totalExpense;
 
     document.getElementById("kpiOnline").textContent = formatRp(bal.online);
     document.getElementById("kpiOffline").textContent = formatRp(bal.offline);
