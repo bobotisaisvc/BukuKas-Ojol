@@ -36,12 +36,6 @@
     body { background: var(--bg); color: var(--text); padding: 16px 16px 88px; line-height: 1.45; }
     .container { max-width: 1180px; margin: 0 auto; }
 
-    .update-banner {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; background: rgba(16, 185, 129, 0.14); border: 1px solid var(--primary);
-      padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; font-size: 0.88rem;
-    }
-
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; background: var(--surface); border: 1px solid var(--border);
@@ -130,14 +124,6 @@
 </head>
 <body>
 <div class="container">
-  <div id="updateBanner" class="update-banner hidden">
-    <span id="updateBannerText">Update baru BukuKas Ojol tersedia!</span>
-    <div style="display:flex; gap:8px;">
-      <button type="button" class="btn-primary btn-sm" id="btnReloadUpdate">Muat Ulang Sekarang</button>
-      <button type="button" class="btn-outline btn-sm" id="btnDismissUpdate">Nanti</button>
-    </div>
-  </div>
-
   <header>
     <div class="brand">
       <h1>BukuKas Ojol</h1>
@@ -265,7 +251,7 @@
     <div id="view-dashboard">
       <div class="grid-4">
         <div class="card" style="margin-bottom:0">
-          <div class="stat-label">Saldo Online (Argo &amp; Non-Tunai − Tunai)</div>
+          <div class="stat-label">Saldo Online (Argo &amp; Non-Tunai)</div>
           <div class="stat-value text-blue" id="kpiOnline">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
@@ -273,7 +259,7 @@
           <div class="stat-value text-amber" id="kpiOffline">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
-          <div class="stat-label">Pendapatan Bersih (Dari Argo)</div>
+          <div class="stat-label">Pendapatan Bersih (Argo − Pengeluaran)</div>
           <div class="stat-value text-green" id="kpiNet">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
@@ -347,7 +333,7 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
-                <label for="orderCashAmount">Pembayaran Tunai (Rp — +Tunai, −Online)</label>
+                <label for="orderCashAmount">Pembayaran Tunai (Rp — Saldo Tunai)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
@@ -646,8 +632,6 @@
 
 <script>
 (function () {
-  const APP_VERSION = "v1.10.0-2026-12-01";
-  const VERSION_KEY = "bukukas_ojol_seen_version";
   const DB_KEY = "bukukas_ojol_full_v1";
   const DEFAULT_FIREBASE_URL = "https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app";
   const CATEGORIES = ["Bensin", "Makan/Minum", "Service", "Lainnya"];
@@ -666,7 +650,6 @@
 
   const memoryStore = {};
   let deferredInstallPrompt = null;
-  let waitingServiceWorker = null;
 
   function storageGet(key) {
     try {
@@ -682,33 +665,6 @@
     } catch (_) {
       memoryStore[key] = val;
     }
-  }
-
-  function showUpdateNotice(labelText, swWorker) {
-    if (swWorker) waitingServiceWorker = swWorker;
-    const banner = document.getElementById("updateBanner");
-    const txt = document.getElementById("updateBannerText");
-    if (txt) txt.textContent = labelText || `Update BukuKas Ojol (${APP_VERSION}) tersedia!`;
-    if (banner) banner.classList.remove("hidden");
-  }
-
-  function initUpdateNotifier() {
-    const prevVersion = storageGet(VERSION_KEY);
-    if (prevVersion && prevVersion !== APP_VERSION) {
-      showUpdateNotice(`Versi baru ${APP_VERSION} telah terpasang (sebelumnya ${prevVersion}). Muat ulang jika tampilan belum berubah.`);
-    }
-    storageSet(VERSION_KEY, APP_VERSION);
-
-    document.getElementById("btnReloadUpdate").addEventListener("click", () => {
-      if (waitingServiceWorker) {
-        waitingServiceWorker.postMessage({ type: "SKIP_WAITING" });
-      }
-      window.location.reload();
-    });
-
-    document.getElementById("btnDismissUpdate").addEventListener("click", () => {
-      document.getElementById("updateBanner").classList.add("hidden");
-    });
   }
 
   function parseExactAmount(val) {
@@ -911,7 +867,6 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      // Argo & Non-Tunai menambah saldo online; pembayaran tunai mengurangi saldo online & menambah saldo offline
       online += b.argo + b.nonCash - b.cash;
       offline += b.cash;
       if (b.tip > 0) {
@@ -1017,8 +972,9 @@
     const periodOrders = (acc.orders || []).filter(o => inPeriod(o.createdAt));
     const periodExpenses = (acc.expenses || []).filter(e => inPeriod(e.createdAt));
 
-    const netIncome = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo, 0);
+    const argoTotal = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo, 0);
     const totalExpense = periodExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const netIncome = argoTotal - totalExpense;
 
     document.getElementById("kpiOnline").textContent = formatRp(bal.online);
     document.getElementById("kpiOffline").textContent = formatRp(bal.offline);
@@ -1108,7 +1064,7 @@
       }).join("");
     }
 
-    setStatus(`Data aktif untuk @${acc.username} (${APP_VERSION}).`);
+    setStatus(`Data aktif untuk @${acc.username}.`);
   }
 
   function populateServiceSelect(selectEl, appValue, preferredService = "") {
@@ -1196,21 +1152,14 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-${APP_VERSION}";
+        const CACHE_NAME = "bukukas-ojol-v1";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
-        });
-        self.addEventListener("message", e => {
-          if (e.data && e.data.type === "SKIP_WAITING") {
-            self.skipWaiting();
-          }
+          self.skipWaiting();
         });
         self.addEventListener("activate", e => {
-          e.waitUntil(
-            caches.keys()
-              .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-              .then(() => self.clients.claim())
-          );
+          e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
+          self.clients.claim();
         });
         self.addEventListener("fetch", e => {
           if (e.request.method !== "GET") return;
@@ -1218,27 +1167,7 @@
         });
       `;
       const swBlob = new Blob([swCode], { type: "application/javascript" });
-      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).then(reg => {
-        if (reg.waiting && navigator.serviceWorker.controller) {
-          showUpdateNotice("Update baru siap diterapkan. Klik Muat Ulang Sekarang.", reg.waiting);
-        }
-        reg.addEventListener("updatefound", () => {
-          const newWorker = reg.installing;
-          if (!newWorker) return;
-          newWorker.addEventListener("statechange", () => {
-            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-              showUpdateNotice("Versi baru BukuKas Ojol telah diunduh! Muat ulang untuk menerapkan.", newWorker);
-            }
-          });
-        });
-      }).catch(() => {});
-
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (refreshing) return;
-        refreshing = true;
-        window.location.reload();
-      });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
     }
 
     window.addEventListener("beforeinstallprompt", e => {
@@ -1266,7 +1195,6 @@
     document.getElementById("filterMonth").value = currentMonthStr();
     document.getElementById("authFirebaseUrl").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
     syncServicesDropdown();
-    initUpdateNotifier();
     initPwa();
 
     document.querySelectorAll(".num-free").forEach(inp => {
@@ -1549,7 +1477,7 @@
       if (!acc) return;
       document.getElementById("profileNameInput").value = acc.name;
       document.getElementById("firebaseUrlInput").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
-      document.getElementById("lastSyncLabel").textContent = "Update terakhir: " + (acc.updatedAt || "-") + " • Versi: " + APP_VERSION;
+      document.getElementById("lastSyncLabel").textContent = "Update terakhir: " + (acc.updatedAt || "-");
       document.getElementById("profileModal").classList.remove("hidden");
     });
 
