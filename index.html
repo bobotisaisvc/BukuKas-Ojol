@@ -90,6 +90,8 @@
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: var(--surface-2); }
+    .badge-paid { background: rgba(16, 185, 129, 0.18); color: var(--primary); }
+    .badge-unpaid { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
     .hidden { display: none !important; }
 
     .status-bar {
@@ -120,6 +122,9 @@
     .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
     .legend-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
     .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+    .bill-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .bill-summary-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 0.8rem; }
   </style>
 </head>
 <body>
@@ -354,6 +359,29 @@
             </div>
             <button type="submit" class="btn-primary" style="width:100%;">Simpan Order</button>
           </form>
+
+          <!-- Tabel Tagih Pembayaran Tunai & Non-Tunai di bawah Simpan Order -->
+          <div class="bill-section">
+            <div class="card-title" style="margin-bottom:8px;">
+              <span>Tabel Tagih Pembayaran (Tunai &amp; Non-Tunai)</span>
+              <span class="badge badge-unpaid" id="billUnpaidBadge">Belum Lunas: Rp 0</span>
+            </div>
+            <div class="bill-summary-strip" id="billSummaryStrip"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order / Resto</th>
+                    <th>Jenis</th>
+                    <th>Nominal Tagih</th>
+                    <th>Status</th>
+                    <th>Tagih</th>
+                  </tr>
+                </thead>
+                <tbody id="orderBillingTable"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div class="card" style="margin-bottom:0">
@@ -433,6 +461,7 @@
                 <th>Nama Resto / Toko</th>
                 <th>Nomor Order</th>
                 <th>Metode Pembayaran</th>
+                <th>Status Tagih</th>
                 <th>Argo</th>
                 <th>Tips</th>
                 <th>Total Dibayar</th>
@@ -954,6 +983,52 @@
 
     renderDonut(periodOrders);
 
+    // Tabel Tagih Pembayaran Tunai & Non-Tunai di Form Catat Order
+    let tunaiUnpaid = 0;
+    let nonTunaiUnpaid = 0;
+    let totalPaid = 0;
+
+    for (const o of periodOrders) {
+      const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+      if (o.billed) {
+        totalPaid += total;
+      } else if (o.payment === "Tunai") {
+        tunaiUnpaid += total;
+      } else {
+        nonTunaiUnpaid += total;
+      }
+    }
+    const grandUnpaid = tunaiUnpaid + nonTunaiUnpaid;
+
+    document.getElementById("billUnpaidBadge").textContent = "Belum Ditagih: " + formatRp(grandUnpaid);
+    document.getElementById("billSummaryStrip").innerHTML = `
+      <span class="badge badge-unpaid">Tagih Tunai: ${formatRp(tunaiUnpaid)}</span>
+      <span class="badge badge-unpaid">Tagih Non-Tunai: ${formatRp(nonTunaiUnpaid)}</span>
+      <span class="badge badge-paid">Sudah Ditagih: ${formatRp(totalPaid)}</span>
+    `;
+
+    const billingBody = document.getElementById("orderBillingTable");
+    if (periodOrders.length === 0) {
+      billingBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">Belum ada order untuk ditagih pada periode ini.</td></tr>`;
+    } else {
+      billingBody.innerHTML = periodOrders.slice().reverse().map(o => {
+        const total = (Number(o.amount) || 0) + (Number(o.tip) || 0);
+        const labelOrder = o.merchant ? `${escapeHtml(o.merchant)} (${escapeHtml(o.payment)})` : `${escapeHtml(o.app)} - ${escapeHtml(o.service)}`;
+        const isPaid = Boolean(o.billed);
+        return `<tr>
+          <td>${labelOrder}</td>
+          <td><span class="badge">${escapeHtml(o.payment)}</span></td>
+          <td><strong>${formatRp(total)}</strong></td>
+          <td><span class="badge ${isPaid ? "badge-paid" : "badge-unpaid"}">${isPaid ? "Tertagih" : "Belum"}</span></td>
+          <td>
+            <button type="button" class="btn-sm ${isPaid ? "btn-outline" : "btn-primary"}" data-toggle-bill="${o.id}">
+              ${isPaid ? "Batal" : "Tagih"}
+            </button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
     // Tabel Ringkasan Nominal Pembayaran (Tunai vs Non-Tunai)
     const paymentRowsFull = PAYMENT_METHODS.map(method => {
       const items = periodOrders.filter(o => o.payment === method);
@@ -1030,18 +1105,20 @@
 
     const ordBody = document.getElementById("orderTable");
     if (filteredOrders.length === 0) {
-      ordBody.innerHTML = `<tr><td colspan="9" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
+      ordBody.innerHTML = `<tr><td colspan="10" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
     } else {
       ordBody.innerHTML = filteredOrders.slice().reverse().map(o => {
         const argo = Number(o.amount) || 0;
         const tip = Number(o.tip) || 0;
         const total = argo + tip;
+        const isPaid = Boolean(o.billed);
         return `<tr>
           <td>${new Date(o.createdAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</td>
           <td>${escapeHtml(o.app)} - ${escapeHtml(o.service)}</td>
           <td>${escapeHtml(o.merchant || "-")}</td>
           <td>${escapeHtml(o.orderNumber || "-")}</td>
           <td><span class="badge">${escapeHtml(o.payment)}</span></td>
+          <td><span class="badge ${isPaid ? "badge-paid" : "badge-unpaid"}">${isPaid ? "Tertagih" : "Belum"}</span></td>
           <td>${formatRp(argo)}</td>
           <td>${formatRp(tip)}</td>
           <td class="text-green"><strong>+${formatRp(total)}</strong></td>
@@ -1064,16 +1141,16 @@
     const acc = getCurrentAccount();
     if (!acc) return;
     const rows = [
-      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Metode Pembayaran", "Nominal Argo", "Tips", "Total Dibayar"]
+      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Metode Pembayaran", "Status Tagih", "Nominal Argo", "Tips", "Total Dibayar"]
     ];
     for (const o of acc.orders || []) {
       const argo = Number(o.amount) || 0;
       const tip = Number(o.tip) || 0;
-      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, argo, tip, argo + tip]);
+      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, o.billed ? "Tertagih" : "Belum", argo, tip, argo + tip]);
     }
     for (const e of acc.expenses || []) {
       const amt = Number(e.amount) || 0;
-      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", -amt, 0, -amt]);
+      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", "-", -amt, 0, -amt]);
     }
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1111,7 +1188,7 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-cache-v2";
+        const CACHE_NAME = "bukukas-ojol-cache-v3";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
           self.skipWaiting();
@@ -1156,7 +1233,6 @@
     syncServicesDropdown();
     initPwa();
 
-    // Hanya terima digit murni tanpa pembulatan atau kelipatan
     document.querySelectorAll(".num-free").forEach(inp => {
       inp.addEventListener("input", () => {
         const digits = inp.value.replace(/[^\d]/g, "");
@@ -1284,6 +1360,7 @@
         app: document.getElementById("orderApp").value,
         service: document.getElementById("orderService").value,
         payment: document.getElementById("orderPayment").value,
+        billed: false,
         amount,
         tip,
         merchant: document.getElementById("orderMerchant").value.trim(),
@@ -1295,6 +1372,17 @@
       e.target.reset();
       document.getElementById("orderTip").value = "0";
       syncServicesDropdown();
+    });
+
+    document.getElementById("orderBillingTable").addEventListener("click", e => {
+      const id = e.target.getAttribute("data-toggle-bill");
+      const acc = getCurrentAccount();
+      if (!id || !acc) return;
+      const targetOrd = (acc.orders || []).find(o => o.id === id);
+      if (!targetOrd) return;
+      targetOrd.billed = !Boolean(targetOrd.billed);
+      saveAppData(true);
+      render();
     });
 
     document.getElementById("expenseForm").addEventListener("submit", e => {
