@@ -36,6 +36,12 @@
     body { background: var(--bg); color: var(--text); padding: 16px 16px 88px; line-height: 1.45; }
     .container { max-width: 1180px; margin: 0 auto; }
 
+    .update-banner {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; background: rgba(16, 185, 129, 0.14); border: 1px solid var(--primary);
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; font-size: 0.88rem;
+    }
+
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; background: var(--surface); border: 1px solid var(--border);
@@ -113,7 +119,7 @@
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-box {
-      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto;
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
     }
 
@@ -124,6 +130,14 @@
 </head>
 <body>
 <div class="container">
+  <div id="updateBanner" class="update-banner hidden">
+    <span id="updateBannerText">Update baru BukuKas Ojol tersedia!</span>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-primary btn-sm" id="btnReloadUpdate">Muat Ulang Sekarang</button>
+      <button type="button" class="btn-outline btn-sm" id="btnDismissUpdate">Nanti</button>
+    </div>
+  </div>
+
   <header>
     <div class="brand">
       <h1>BukuKas Ojol</h1>
@@ -259,7 +273,7 @@
           <div class="stat-value text-amber" id="kpiOffline">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
-          <div class="stat-label">Pendapatan Bersih (Periode)</div>
+          <div class="stat-label">Pendapatan Bersih (Argo − Pengeluaran)</div>
           <div class="stat-value text-green" id="kpiNet">Rp 0</div>
         </div>
         <div class="card" style="margin-bottom:0">
@@ -497,6 +511,69 @@
   <button type="button" class="btn-sm nav-btn" data-view="history">Riwayat</button>
 </nav>
 
+<!-- Modal Edit Order -->
+<div class="modal-backdrop hidden" id="editOrderModal">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>Edit Riwayat Order</span>
+      <button type="button" class="btn-sm btn-outline" data-close-modal="editOrderModal">Tutup</button>
+    </div>
+    <form id="editOrderForm" novalidate>
+      <input type="hidden" id="editOrderId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editOrderApp">Aplikasi</label>
+          <select id="editOrderApp">
+            <option value="Gojek">Gojek</option>
+            <option value="Grab">Grab</option>
+            <option value="ShopeeFood">ShopeeFood</option>
+            <option value="Maxim">Maxim</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editOrderService">Layanan</label>
+          <select id="editOrderService"></select>
+        </div>
+        <div class="form-group">
+          <label for="editOrderPayment">Pembayaran</label>
+          <select id="editOrderPayment">
+            <option value="Tunai">Tunai</option>
+            <option value="Non-Tunai">Non-Tunai</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editOrderAmount">Nominal Argo / Jasa (Rp)</label>
+          <input type="text" inputmode="numeric" class="num-free" id="editOrderAmount" />
+        </div>
+        <div class="form-group">
+          <label for="editOrderCashAmount">Pembayaran Tunai (Rp)</label>
+          <input type="text" inputmode="numeric" class="num-free" id="editOrderCashAmount" />
+        </div>
+        <div class="form-group">
+          <label for="editOrderNonCashAmount">Pembayaran Non-Tunai (Rp)</label>
+          <input type="text" inputmode="numeric" class="num-free" id="editOrderNonCashAmount" />
+        </div>
+        <div class="form-group">
+          <label for="editOrderTip">Tips (Rp)</label>
+          <input type="text" inputmode="numeric" class="num-free" id="editOrderTip" />
+        </div>
+        <div class="form-group">
+          <label for="editOrderMerchant">Nama Resto / Toko / Lokasi</label>
+          <input type="text" id="editOrderMerchant" />
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="editOrderNumber">Nomor Order</label>
+          <input type="text" id="editOrderNumber" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="submit" class="btn-primary" style="flex:1;">Simpan Perubahan</button>
+        <button type="button" class="btn-outline" data-close-modal="editOrderModal">Batal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Modal Kelola Saldo & Tupo -->
 <div class="modal-backdrop hidden" id="saldoModal">
   <div class="modal-box">
@@ -569,6 +646,8 @@
 
 <script>
 (function () {
+  const APP_VERSION = "v1.8.0-2026-12-01";
+  const VERSION_KEY = "bukukas_ojol_seen_version";
   const DB_KEY = "bukukas_ojol_full_v1";
   const DEFAULT_FIREBASE_URL = "https://bukukasojol-default-rtdb.asia-southeast1.firebasedatabase.app";
   const CATEGORIES = ["Bensin", "Makan/Minum", "Service", "Lainnya"];
@@ -587,6 +666,7 @@
 
   const memoryStore = {};
   let deferredInstallPrompt = null;
+  let waitingServiceWorker = null;
 
   function storageGet(key) {
     try {
@@ -602,6 +682,33 @@
     } catch (_) {
       memoryStore[key] = val;
     }
+  }
+
+  function showUpdateNotice(labelText, swWorker) {
+    if (swWorker) waitingServiceWorker = swWorker;
+    const banner = document.getElementById("updateBanner");
+    const txt = document.getElementById("updateBannerText");
+    if (txt) txt.textContent = labelText || `Update BukuKas Ojol (${APP_VERSION}) tersedia!`;
+    if (banner) banner.classList.remove("hidden");
+  }
+
+  function initUpdateNotifier() {
+    const prevVersion = storageGet(VERSION_KEY);
+    if (prevVersion && prevVersion !== APP_VERSION) {
+      showUpdateNotice(`Versi baru ${APP_VERSION} telah terpasang (sebelumnya ${prevVersion}). Muat ulang jika tampilan belum berubah.`);
+    }
+    storageSet(VERSION_KEY, APP_VERSION);
+
+    document.getElementById("btnReloadUpdate").addEventListener("click", () => {
+      if (waitingServiceWorker) {
+        waitingServiceWorker.postMessage({ type: "SKIP_WAITING" });
+      }
+      window.location.reload();
+    });
+
+    document.getElementById("btnDismissUpdate").addEventListener("click", () => {
+      document.getElementById("updateBanner").classList.add("hidden");
+    });
   }
 
   function parseExactAmount(val) {
@@ -804,11 +911,8 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      // Argo (pendapatan jasa) & Non-Tunai masuk ke Saldo Online saja
       online += b.argo + b.nonCash;
-      // Pembayaran Tunai masuk ke Saldo Offline / Tunai saja
       offline += b.cash;
-      // Tips mengikuti metode pembayaran order
       if (b.tip > 0) {
         if (o.payment === "Tunai") offline += b.tip;
         else online += b.tip;
@@ -912,9 +1016,10 @@
     const periodOrders = (acc.orders || []).filter(o => inPeriod(o.createdAt));
     const periodExpenses = (acc.expenses || []).filter(e => inPeriod(e.createdAt));
 
-    const grossIncome = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).total, 0);
+    // Pendapatan bersih berdasarkan hasil Argo saja dikurangi total pengeluaran periode
+    const totalArgoPeriod = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo, 0);
     const totalExpense = periodExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const netIncome = grossIncome - totalExpense;
+    const netIncome = totalArgoPeriod - totalExpense;
 
     document.getElementById("kpiOnline").textContent = formatRp(bal.online);
     document.getElementById("kpiOffline").textContent = formatRp(bal.offline);
@@ -996,19 +1101,50 @@
           <td>${formatRp(b.nonCash)}</td>
           <td>${formatRp(b.tip)}</td>
           <td class="text-green"><strong>+${formatRp(b.total)}</strong></td>
-          <td><button type="button" class="btn-danger" data-del-ord="${o.id}">Hapus</button></td>
+          <td style="display:flex; gap:6px;">
+            <button type="button" class="btn-outline btn-sm" data-edit-ord="${o.id}">Edit</button>
+            <button type="button" class="btn-danger" data-del-ord="${o.id}">Hapus</button>
+          </td>
         </tr>`;
       }).join("");
     }
 
-    setStatus("Data aktif untuk @" + acc.username + ".");
+    setStatus(`Data aktif untuk @${acc.username} (${APP_VERSION}).`);
+  }
+
+  function populateServiceSelect(selectEl, appValue, preferredService = "") {
+    const list = SERVICES_BY_APP[appValue] || ["Layanan"];
+    selectEl.innerHTML = list.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (preferredService && list.includes(preferredService)) {
+      selectEl.value = preferredService;
+    }
   }
 
   function syncServicesDropdown() {
     const appSel = document.getElementById("orderApp");
     const srvSel = document.getElementById("orderService");
-    const list = SERVICES_BY_APP[appSel.value] || ["Layanan"];
-    srvSel.innerHTML = list.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    populateServiceSelect(srvSel, appSel.value);
+  }
+
+  function openEditOrderModal(orderId) {
+    const acc = getCurrentAccount();
+    if (!acc) return;
+    const ord = (acc.orders || []).find(o => o.id === orderId);
+    if (!ord) return;
+    const b = getOrderBreakdown(ord);
+
+    document.getElementById("editOrderId").value = ord.id;
+    document.getElementById("editOrderApp").value = ord.app || "Gojek";
+    populateServiceSelect(document.getElementById("editOrderService"), ord.app || "Gojek", ord.service);
+    document.getElementById("editOrderPayment").value = ord.payment || "Tunai";
+    document.getElementById("editOrderAmount").value = String(b.argo);
+    document.getElementById("editOrderCashAmount").value = String(b.cash);
+    document.getElementById("editOrderNonCashAmount").value = String(b.nonCash);
+    document.getElementById("editOrderTip").value = String(b.tip);
+    document.getElementById("editOrderMerchant").value = ord.merchant || "";
+    document.getElementById("editOrderNumber").value = ord.orderNumber || "";
+
+    document.getElementById("editOrderModal").classList.remove("hidden");
   }
 
   function exportCsv() {
@@ -1061,14 +1197,21 @@
 
     if ("serviceWorker" in navigator) {
       const swCode = `
-        const CACHE_NAME = "bukukas-ojol-cache-v7";
+        const CACHE_NAME = "bukukas-ojol-${APP_VERSION}";
         self.addEventListener("install", e => {
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(["./"]).catch(() => {})));
-          self.skipWaiting();
+        });
+        self.addEventListener("message", e => {
+          if (e.data && e.data.type === "SKIP_WAITING") {
+            self.skipWaiting();
+          }
         });
         self.addEventListener("activate", e => {
-          e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
-          self.clients.claim();
+          e.waitUntil(
+            caches.keys()
+              .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+              .then(() => self.clients.claim())
+          );
         });
         self.addEventListener("fetch", e => {
           if (e.request.method !== "GET") return;
@@ -1076,7 +1219,27 @@
         });
       `;
       const swBlob = new Blob([swCode], { type: "application/javascript" });
-      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).then(reg => {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateNotice("Update baru siap diterapkan. Klik Muat Ulang Sekarang.", reg.waiting);
+        }
+        reg.addEventListener("updatefound", () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener("statechange", () => {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+              showUpdateNotice("Versi baru BukuKas Ojol telah diunduh! Muat ulang untuk menerapkan.", newWorker);
+            }
+          });
+        });
+      }).catch(() => {});
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
     }
 
     window.addEventListener("beforeinstallprompt", e => {
@@ -1104,6 +1267,7 @@
     document.getElementById("filterMonth").value = currentMonthStr();
     document.getElementById("authFirebaseUrl").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
     syncServicesDropdown();
+    initUpdateNotifier();
     initPwa();
 
     document.querySelectorAll(".num-free").forEach(inp => {
@@ -1208,6 +1372,12 @@
     document.getElementById("filterMonth").addEventListener("change", render);
     document.getElementById("searchInput").addEventListener("input", render);
     document.getElementById("orderApp").addEventListener("change", syncServicesDropdown);
+    document.getElementById("editOrderApp").addEventListener("change", () => {
+      populateServiceSelect(
+        document.getElementById("editOrderService"),
+        document.getElementById("editOrderApp").value
+      );
+    });
 
     document.querySelectorAll(".chip[data-add]").forEach(chip => {
       chip.addEventListener("click", () => {
@@ -1253,6 +1423,43 @@
       syncServicesDropdown();
     });
 
+    document.getElementById("editOrderForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      const id = document.getElementById("editOrderId").value;
+      const idx = (acc.orders || []).findIndex(o => o.id === id);
+      if (idx === -1) return;
+
+      const amount = parseExactAmount(document.getElementById("editOrderAmount").value);
+      const cashAmount = parseExactAmount(document.getElementById("editOrderCashAmount").value);
+      const nonCashAmount = parseExactAmount(document.getElementById("editOrderNonCashAmount").value);
+      const tip = parseExactAmount(document.getElementById("editOrderTip").value);
+
+      if (amount + cashAmount + nonCashAmount + tip <= 0) {
+        setStatus("Nominal order tidak boleh kosong semua.", true);
+        return;
+      }
+
+      acc.orders[idx] = {
+        ...acc.orders[idx],
+        app: document.getElementById("editOrderApp").value,
+        service: document.getElementById("editOrderService").value,
+        payment: document.getElementById("editOrderPayment").value,
+        amount,
+        cashAmount,
+        nonCashAmount,
+        tip,
+        merchant: document.getElementById("editOrderMerchant").value.trim(),
+        orderNumber: document.getElementById("editOrderNumber").value.trim()
+      };
+
+      saveAppData(true);
+      render();
+      document.getElementById("editOrderModal").classList.add("hidden");
+      setStatus("Order berhasil diperbarui.");
+    });
+
     document.getElementById("expenseForm").addEventListener("submit", e => {
       e.preventDefault();
       const acc = getCurrentAccount();
@@ -1279,10 +1486,15 @@
     });
 
     document.getElementById("orderTable").addEventListener("click", e => {
-      const id = e.target.getAttribute("data-del-ord");
+      const editId = e.target.getAttribute("data-edit-ord");
+      if (editId) {
+        openEditOrderModal(editId);
+        return;
+      }
+      const delId = e.target.getAttribute("data-del-ord");
       const acc = getCurrentAccount();
-      if (!id || !acc) return;
-      acc.orders = acc.orders.filter(o => o.id !== id);
+      if (!delId || !acc) return;
+      acc.orders = acc.orders.filter(o => o.id !== delId);
       saveAppData(true);
       render();
     });
@@ -1338,7 +1550,7 @@
       if (!acc) return;
       document.getElementById("profileNameInput").value = acc.name;
       document.getElementById("firebaseUrlInput").value = appData.firebaseUrl || DEFAULT_FIREBASE_URL;
-      document.getElementById("lastSyncLabel").textContent = "Update terakhir: " + (acc.updatedAt || "-");
+      document.getElementById("lastSyncLabel").textContent = "Update terakhir: " + (acc.updatedAt || "-") + " • Versi: " + APP_VERSION;
       document.getElementById("profileModal").classList.remove("hidden");
     });
 
