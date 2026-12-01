@@ -337,7 +337,7 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
-                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp — Saldo Online)</label>
+                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderNonCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
@@ -867,7 +867,7 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      online += b.argo + b.nonCash - b.cash;
+      online += b.argo - b.cash;
       offline += b.cash;
       if (b.tip > 0) {
         if (o.payment === "Tunai") offline += b.tip;
