@@ -337,12 +337,16 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
-                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp)</label>
+                <label for="orderNonCashAmount">Pembayaran Non-Tunai (Rp — Saldo Online)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderNonCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
                 <label for="orderTip">Tips (Rp)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderTip" value="0" placeholder="0" />
+              </div>
+              <div class="form-group">
+                <label for="orderBonus">Bonus (Rp)</label>
+                <input type="text" inputmode="numeric" class="num-free" id="orderBonus" value="0" placeholder="0" />
               </div>
               <div class="form-group">
                 <label for="orderMerchant">Nama Resto / Toko / Lokasi</label>
@@ -424,6 +428,7 @@
                 <th>Tunai</th>
                 <th>Non-Tunai</th>
                 <th>Tips</th>
+                <th>Bonus</th>
                 <th>Total</th>
                 <th>Aksi</th>
               </tr>
@@ -544,6 +549,10 @@
           <input type="text" inputmode="numeric" class="num-free" id="editOrderTip" />
         </div>
         <div class="form-group">
+          <label for="editOrderBonus">Bonus (Rp)</label>
+          <input type="text" inputmode="numeric" class="num-free" id="editOrderBonus" />
+        </div>
+        <div class="form-group">
           <label for="editOrderMerchant">Nama Resto / Toko / Lokasi</label>
           <input type="text" id="editOrderMerchant" />
         </div>
@@ -555,6 +564,49 @@
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button type="submit" class="btn-primary" style="flex:1;">Simpan Perubahan</button>
         <button type="button" class="btn-outline" data-close-modal="editOrderModal">Batal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Edit Pengeluaran -->
+<div class="modal-backdrop hidden" id="editExpenseModal">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>Edit Riwayat Pengeluaran</span>
+      <button type="button" class="btn-sm btn-outline" data-close-modal="editExpenseModal">Tutup</button>
+    </div>
+    <form id="editExpenseForm" novalidate>
+      <input type="hidden" id="editExpenseId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editExpenseCategory">Kategori</label>
+          <select id="editExpenseCategory">
+            <option value="Bensin">Bensin</option>
+            <option value="Makan/Minum">Makan/Minum</option>
+            <option value="Service">Service</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editExpenseSource">Sumber Saldo</label>
+          <select id="editExpenseSource">
+            <option value="Offline">Saldo Offline / Tunai</option>
+            <option value="Online">Saldo Online</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editExpenseAmount">Nominal (Rp)</label>
+          <input type="text" inputmode="numeric" class="num-free" id="editExpenseAmount" />
+        </div>
+        <div class="form-group">
+          <label for="editExpenseNote">Keterangan</label>
+          <input type="text" id="editExpenseNote" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="submit" class="btn-primary" style="flex:1;">Simpan Perubahan</button>
+        <button type="button" class="btn-outline" data-close-modal="editExpenseModal">Batal</button>
       </div>
     </form>
   </div>
@@ -677,12 +729,14 @@
     const cash = Number(o.cashAmount) || 0;
     const nonCash = Number(o.nonCashAmount) || 0;
     const tip = Number(o.tip) || 0;
+    const bonus = Number(o.bonus) || 0;
     return {
       argo,
       cash,
       nonCash,
       tip,
-      total: argo + cash + nonCash + tip
+      bonus,
+      total: argo + cash + nonCash + tip + bonus
     };
   }
 
@@ -867,7 +921,7 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      online += b.argo - b.cash;
+      online += b.argo + b.nonCash + b.bonus - b.cash;
       offline += b.cash;
       if (b.tip > 0) {
         if (o.payment === "Tunai") offline += b.tip;
@@ -972,7 +1026,7 @@
     const periodOrders = (acc.orders || []).filter(o => inPeriod(o.createdAt));
     const periodExpenses = (acc.expenses || []).filter(e => inPeriod(e.createdAt));
 
-    const argoTotal = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo, 0);
+    const argoTotal = periodOrders.reduce((s, o) => s + getOrderBreakdown(o).argo + getOrderBreakdown(o).bonus, 0);
     const totalExpense = periodExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const netIncome = argoTotal - totalExpense;
 
@@ -1022,7 +1076,10 @@
           <td>${escapeHtml(e.note || "-")}</td>
           <td>${e.source === "Online" ? "Saldo Online" : "Saldo Offline / Tunai"}</td>
           <td class="text-red">-${formatRp(e.amount)}</td>
-          <td><button type="button" class="btn-danger" data-del-exp="${e.id}">Hapus</button></td>
+          <td style="display:flex; gap:6px;">
+            <button type="button" class="btn-outline btn-sm" data-edit-exp="${e.id}">Edit</button>
+            <button type="button" class="btn-danger" data-del-exp="${e.id}">Hapus</button>
+          </td>
         </tr>
       `).join("");
     }
@@ -1041,7 +1098,7 @@
 
     const ordBody = document.getElementById("orderTable");
     if (filteredOrders.length === 0) {
-      ordBody.innerHTML = `<tr><td colspan="11" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
+      ordBody.innerHTML = `<tr><td colspan="12" style="color:var(--muted)">Belum ada order pada periode/pencarian ini.</td></tr>`;
     } else {
       ordBody.innerHTML = filteredOrders.slice().reverse().map(o => {
         const b = getOrderBreakdown(o);
@@ -1055,6 +1112,7 @@
           <td>${formatRp(b.cash)}</td>
           <td>${formatRp(b.nonCash)}</td>
           <td>${formatRp(b.tip)}</td>
+          <td>${formatRp(b.bonus)}</td>
           <td class="text-green"><strong>+${formatRp(b.total)}</strong></td>
           <td style="display:flex; gap:6px;">
             <button type="button" class="btn-outline btn-sm" data-edit-ord="${o.id}">Edit</button>
@@ -1096,25 +1154,41 @@
     document.getElementById("editOrderCashAmount").value = String(b.cash);
     document.getElementById("editOrderNonCashAmount").value = String(b.nonCash);
     document.getElementById("editOrderTip").value = String(b.tip);
+    document.getElementById("editOrderBonus").value = String(b.bonus);
     document.getElementById("editOrderMerchant").value = ord.merchant || "";
     document.getElementById("editOrderNumber").value = ord.orderNumber || "";
 
     document.getElementById("editOrderModal").classList.remove("hidden");
   }
 
+  function openEditExpenseModal(expenseId) {
+    const acc = getCurrentAccount();
+    if (!acc) return;
+    const exp = (acc.expenses || []).find(e => e.id === expenseId);
+    if (!exp) return;
+
+    document.getElementById("editExpenseId").value = exp.id;
+    document.getElementById("editExpenseCategory").value = exp.category || "Bensin";
+    document.getElementById("editExpenseSource").value = exp.source || "Offline";
+    document.getElementById("editExpenseAmount").value = String(Number(exp.amount) || 0);
+    document.getElementById("editExpenseNote").value = exp.note || "";
+
+    document.getElementById("editExpenseModal").classList.remove("hidden");
+  }
+
   function exportCsv() {
     const acc = getCurrentAccount();
     if (!acc) return;
     const rows = [
-      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Pembayaran", "Argo", "Tunai", "Non-Tunai", "Tips", "Total"]
+      ["Tipe", "Waktu", "Aplikasi/Kategori", "Layanan/Sumber", "Resto/Keterangan", "Nomor Order", "Pembayaran", "Argo", "Tunai", "Non-Tunai", "Tips", "Bonus", "Total"]
     ];
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, b.argo, b.cash, b.nonCash, b.tip, b.total]);
+      rows.push(["Order", o.createdAt, o.app, o.service, o.merchant || "", o.orderNumber || "", o.payment, b.argo, b.cash, b.nonCash, b.tip, b.bonus, b.total]);
     }
     for (const e of acc.expenses || []) {
       const amt = Number(e.amount) || 0;
-      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", -amt, 0, 0, 0, -amt]);
+      rows.push(["Pengeluaran", e.createdAt, e.category, e.source, e.note || "", "", "-", -amt, 0, 0, 0, 0, -amt]);
     }
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1321,9 +1395,10 @@
       const cashAmount = parseExactAmount(document.getElementById("orderCashAmount").value);
       const nonCashAmount = parseExactAmount(document.getElementById("orderNonCashAmount").value);
       const tip = parseExactAmount(document.getElementById("orderTip").value);
+      const bonus = parseExactAmount(document.getElementById("orderBonus").value);
 
-      if (amount + cashAmount + nonCashAmount + tip <= 0) {
-        setStatus("Isi nominal argo, tunai, non-tunai, atau tips terlebih dahulu.", true);
+      if (amount + cashAmount + nonCashAmount + tip + bonus <= 0) {
+        setStatus("Isi nominal argo, tunai, non-tunai, tips, atau bonus terlebih dahulu.", true);
         return;
       }
 
@@ -1337,6 +1412,7 @@
         cashAmount,
         nonCashAmount,
         tip,
+        bonus,
         merchant: document.getElementById("orderMerchant").value.trim(),
         orderNumber: document.getElementById("orderNumber").value.trim()
       });
@@ -1345,6 +1421,7 @@
       render();
       e.target.reset();
       document.getElementById("orderTip").value = "0";
+      document.getElementById("orderBonus").value = "0";
       document.getElementById("orderCashAmount").value = "0";
       document.getElementById("orderNonCashAmount").value = "0";
       syncServicesDropdown();
@@ -1362,8 +1439,9 @@
       const cashAmount = parseExactAmount(document.getElementById("editOrderCashAmount").value);
       const nonCashAmount = parseExactAmount(document.getElementById("editOrderNonCashAmount").value);
       const tip = parseExactAmount(document.getElementById("editOrderTip").value);
+      const bonus = parseExactAmount(document.getElementById("editOrderBonus").value);
 
-      if (amount + cashAmount + nonCashAmount + tip <= 0) {
+      if (amount + cashAmount + nonCashAmount + tip + bonus <= 0) {
         setStatus("Nominal order tidak boleh kosong semua.", true);
         return;
       }
@@ -1377,6 +1455,7 @@
         cashAmount,
         nonCashAmount,
         tip,
+        bonus,
         merchant: document.getElementById("editOrderMerchant").value.trim(),
         orderNumber: document.getElementById("editOrderNumber").value.trim()
       };
@@ -1412,6 +1491,35 @@
       e.target.reset();
     });
 
+    document.getElementById("editExpenseForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const acc = getCurrentAccount();
+      if (!acc) return;
+      const id = document.getElementById("editExpenseId").value;
+      const idx = (acc.expenses || []).findIndex(x => x.id === id);
+      if (idx === -1) return;
+
+      const amount = parseExactAmount(document.getElementById("editExpenseAmount").value);
+      const note = document.getElementById("editExpenseNote").value.trim();
+      if (amount <= 0 || !note) {
+        setStatus("Isi nominal pengeluaran dan keterangan terlebih dahulu.", true);
+        return;
+      }
+
+      acc.expenses[idx] = {
+        ...acc.expenses[idx],
+        category: document.getElementById("editExpenseCategory").value,
+        source: document.getElementById("editExpenseSource").value,
+        amount,
+        note
+      };
+
+      saveAppData(true);
+      render();
+      document.getElementById("editExpenseModal").classList.add("hidden");
+      setStatus("Pengeluaran berhasil diperbarui.");
+    });
+
     document.getElementById("orderTable").addEventListener("click", e => {
       const editId = e.target.getAttribute("data-edit-ord");
       if (editId) {
@@ -1427,6 +1535,11 @@
     });
 
     document.getElementById("expenseDetailTable").addEventListener("click", e => {
+      const editId = e.target.getAttribute("data-edit-exp");
+      if (editId) {
+        openEditExpenseModal(editId);
+        return;
+      }
       const id = e.target.getAttribute("data-del-exp");
       const acc = getCurrentAccount();
       if (!id || !acc) return;
