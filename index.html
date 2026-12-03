@@ -333,7 +333,7 @@
                 <input type="text" inputmode="numeric" class="num-free" id="orderAmount" placeholder="Contoh: 7200" />
               </div>
               <div class="form-group">
-                <label for="orderCashAmount">Pembayaran Tunai (Rp — Saldo Tunai)</label>
+                <label for="orderCashAmount">Pembayaran Tunai (Rp — Mengurangi Online, Menambah Tunai)</label>
                 <input type="text" inputmode="numeric" class="num-free" id="orderCashAmount" value="0" placeholder="0" />
               </div>
               <div class="form-group">
@@ -921,7 +921,8 @@
 
     for (const o of acc.orders || []) {
       const b = getOrderBreakdown(o);
-      online += b.argo + b.nonCash + b.bonus - b.cash;
+      const cashDeduction = b.cash > 0 ? b.cash : (o.payment === "Tunai" ? b.argo : 0);
+      online += b.argo + b.nonCash + b.bonus - cashDeduction;
       offline += b.cash;
       if (b.tip > 0) {
         if (o.payment === "Tunai") offline += b.tip;
